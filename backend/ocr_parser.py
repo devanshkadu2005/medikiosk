@@ -64,6 +64,43 @@ def correct_drug_name(name=""):
     return hit[0].capitalize(), True
 
 
+DURATION_UNSPECIFIED = "Not specified"
+
+# Duration sits anywhere on the line, not necessarily right after the frequency:
+#   "1 tab thrice daily (tid) x 5 days. After food."
+# Indian charts also use the /7 and /52 shorthands: 3/7 = 3 days, 2/52 = 2 weeks.
+_DURATION = re.compile(
+    r'(?:\bx\b|\bfor\b|×)?\s*(\d+(?:\.\d+)?)\s*'
+    r'(days?|d\b|weeks?|wks?|w\b|months?|mons?|m\b|/7|/52)',
+    re.I)
+_DUR_UNITS = {"d": "days", "day": "days", "days": "days", "/7": "days",
+              "w": "weeks", "wk": "weeks", "wks": "weeks", "week": "weeks",
+              "weeks": "weeks", "/52": "weeks",
+              "m": "months", "mon": "months", "mons": "months",
+              "month": "months", "months": "months"}
+
+
+def extract_duration(line=""):
+    """Find how long the drug is to be taken, or say we do not know.
+
+    The old code defaulted to "5 days" whenever its narrow pattern missed, which meant
+    a 30-day antihypertensive and a prescription with no duration at all both rendered
+    as a 5-day course. Inventing a duration on a medication record is worse than
+    admitting the paper did not say — a doctor can ask; a wrong number gets trusted.
+    """
+    for m in _DURATION.finditer(line or ""):
+        qty, raw = m.group(1), m.group(2).lower().rstrip('.')
+        unit = _DUR_UNITS.get(raw)
+        if not unit:
+            continue
+        num = qty.rstrip('0').rstrip('.') if '.' in qty else qty
+        # "1 days" reads wrong; singularise when the quantity is exactly one.
+        if num == "1":
+            unit = unit[:-1]
+        return f"{num} {unit}"
+    return DURATION_UNSPECIFIED
+
+
 def normalize_ocr_text(text=""):
     """Corrects common OCR handwriting misread artifacts."""
     if not text or not isinstance(text, str):
@@ -243,13 +280,25 @@ def parse_medical_text(text=""):
         re.I
     )
 
-    for line in lines:
+    # A prescription line wraps: "Tab Augmentin 625mg : 1 tab thrice daily" /
+    # "(tid) x 5 days. After food." The duration belongs to the drug above it, so read
+    # one line ahead — but only when that line does not begin a new numbered item or a
+    # new section, or drug 1 would inherit drug 2's course length.
+    _NEW_ITEM = re.compile(r'^\s*(?:\d+[\.\)]|Tab\b|Cap\b|Syr\b|Inj\b|Rx\b|Adv|C/O|H/O|O/E)', re.I)
+
+    for idx, line in enumerate(lines):
+        nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
+        scope = line if (not nxt or _NEW_ITEM.match(nxt)) else f"{line} {nxt}"
+
         # Pattern A
         for match in dosage_pattern.finditer(line):
             raw_name = match.group(1).strip()
             dosage = match.group(2).strip()
             frequency = match.group(3).strip() if match.group(3) else "As directed"
-            duration = match.group(4).strip() if match.group(4) else "5 days"
+            # Prefer whatever the regex captured, else scan the line and its
+            # continuation, else say so. Never invent a course length.
+            duration = (match.group(4).strip() if match.group(4)
+                        else extract_duration(scope))
 
             clean_name = re.sub(r'^\d+[\.\)]\s*', '', raw_name)
             clean_name = re.sub(r'^(?:Tab|Cap|Inj|Syr|Tablet|Capsule|Ointment|Drops)\s+', '', clean_name, flags=re.I).strip()
@@ -286,7 +335,10 @@ def parse_medical_text(text=""):
             raw_name = match.group(1).strip()
             num_val = match.group(2).strip()
             frequency = match.group(3).strip()
-            duration = match.group(4).strip() if match.group(4) else "5 days"
+            # Prefer whatever the regex captured, else scan the whole line, else
+            # say so. Never invent a course length.
+            duration = (match.group(4).strip() if match.group(4)
+                        else extract_duration(line))
 
             clean_name = re.sub(r'^\d+[\.\)]\s*', '', raw_name)
             clean_name = re.sub(r'^(?:Tab|Cap|Inj|Syr|Tablet|Capsule|Ointment|Drops)\s+', '', clean_name, flags=re.I).strip()
