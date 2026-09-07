@@ -38,6 +38,34 @@ KNOWN_DRUG_MAP = {
     "ecosprin": {"generic": "Aspirin 75mg", "class": "Antiplatelet / Blood Thinner"}
 }
 
+def looks_like_ocr_garbage(name=""):
+    """Reject a candidate drug name that is almost certainly OCR noise, not a drug.
+
+    Reported failure: "Manitat and ontonanatly 15 mcg" — two garbled non-words joined
+    by "and" — was accepted as an ACTIVE medication purely because it sat next to a
+    unit ("mcg"). A real Indian prescription essentially never writes a combination
+    drug as "X and Y"; combinations are written "X + Y" or "X/Y" (see KNOWN_DRUG_MAP —
+    not one entry uses "and"). So a bare " and " joining two words, NEITHER of which
+    resembles anything in the known-brand map, is treated as camera/OCR noise rather
+    than a medicine name.
+
+    This is deliberately narrow. It catches the specific pattern reported, not general
+    hallucination — rejecting on "doesn't match our ~24-brand map" alone would also
+    reject the vast majority of real, legitimate drugs that map simply does not list.
+    General hallucination rejection needs an actual drug formulary (RxNorm / the Ayush
+    NAMASTE codes) or the LLM structured-extraction path the roadmap describes; regex
+    has no dictionary to check against, and pretending otherwise would be worse than
+    admitting the limit.
+    """
+    import difflib
+    m = re.match(r'^(.+?)\s+and\s+(.+)$', (name or '').strip(), re.I)
+    if not m:
+        return False
+    left, right = m.group(1).strip().lower(), m.group(2).strip().lower()
+    matches = lambda w: bool(difflib.get_close_matches(w, KNOWN_DRUG_MAP.keys(), n=1, cutoff=0.6))
+    return not (matches(left) or matches(right))
+
+
 def correct_drug_name(name=""):
     """Repair an OCR misread of a drug name against the known-brand map.
 
@@ -97,10 +125,15 @@ def classify_assertion(scope=""):
 # written as prose rather than a numbered list: "Starting Tab Pantocid", "his current
 # prescription of Ibuprofen". Stripped repeatedly until the name settles.
 _NARRATIVE_PREFIX = re.compile(
-    r'^(?:start(?:ing|ed)?|stop(?:ping|ped)?|continu(?:e|ing)|add(?:ing)?|giv(?:e|ing)|'
+    r'^(?:start(?:ing|ed)?|stop(?:ping|ped)?|discontinu\w*|withhold\w*|withheld|'
+    r'continu(?:e|ing)|add(?:ing)?|giv(?:e|ing)|'
     r'tak(?:e|ing)|prescrib(?:e|ed|ing)|prescription|patient|his|her|their|the|of|on|'
     r'with|and|also|current(?:ly)?|regular|daily|instead|Tab|Cap|Inj|Syr|Tablet|'
-    r'Capsule|Ointment|Drops)\b[\s\.:,-]*', re.I)
+    # "I am stopping his current prescription of Ibuprofen" was never being reduced
+    # past "I am ..." because neither pronoun nor "am/is/was" was in this list, so the
+    # discontinuation-linker treated the whole sentence as the drug name instead of
+    # peeling down to "Ibuprofen".
+    r'Capsule|Ointment|Drops|I|am|is|was|he|she|they|we)\b[\s\.:,-]*', re.I)
 
 
 def clean_drug_name(raw=""):
@@ -154,6 +187,41 @@ _DUR_UNITS = {"d": "days", "day": "days", "days": "days", "/7": "days",
               "weeks": "weeks", "/52": "weeks",
               "m": "months", "mon": "months", "mons": "months",
               "month": "months", "months": "months"}
+
+
+# Specific-first: "once at bedtime every day" must resolve to the nocturnal
+# instruction, not the generic "every day" that also appears in the same sentence.
+_FREQUENCY_PHRASES = [
+    (r'\b(?:at\s+)?bed\s*time\b|\bq\.?h\.?s\b', "bedtime"),
+    (r'\bevery\s+night\b|\bat\s+night\b|\bnocte\b', "night"),
+    (r'\bevery\s+morning\b|\bin\s+the\s+morning\b|\bon\s+(?:rising|waking)\b', "morning"),
+    (r'\bempty\s+stomach\b|\bbefore\s+breakfast\b', "before meals"),
+    (r'\bafter\s+meals?\b|\bpost[\s-]?prandial\b', "after meals"),
+    (r'\bbefore\s+meals?\b|\bpre[\s-]?prandial\b', "before meals"),
+    (r'\bfour\s+times\s+(?:a\s+)?day\b|\bqid\b', "four times daily"),
+    (r'\bthrice\s+(?:a\s+)?day\b|\btid\b|\btds\b', "thrice daily"),
+    (r'\btwice\s+(?:a\s+)?day\b|\bbid\b|\bbd\b', "twice daily"),
+    (r'\bonce\s+(?:a\s+)?day\b|\bonce\s+daily\b|\bod\b', "once daily"),
+    (r'\balternate\s+days?\b', "alternate days"),
+    (r'\bonce\s+(?:a\s+)?week(?:ly)?\b', "once weekly"),
+    (r'\bsos\b|\bp\.?r\.?n\.?\b|\bif\s+needed\b', "SOS"),
+    (r'\bstat\b', "STAT"),
+]
+_FREQUENCY = [(re.compile(p, re.I), label) for p, label in _FREQUENCY_PHRASES]
+
+
+def extract_frequency(line=""):
+    """Find dosing timing described in prose, when the structured pattern missed it.
+
+    "Rosuvastatin 20mg once at bedtime every day" fell back to "As directed": the
+    words "once at" between the dose and "bedtime" defeated the strict adjacency the
+    main regex expects. Same principle as extract_duration — scan the whole line for
+    known timing vocabulary rather than requiring it to sit in one exact position.
+    """
+    for pattern, label in _FREQUENCY:
+        if pattern.search(line or ""):
+            return label
+    return None
 
 
 def extract_duration(line=""):
@@ -280,9 +348,16 @@ def parse_medical_text(text=""):
     # is two lines on paper and two lines out of OCR, and reading only the first threw
     # away half of what the doctor told the patient. Absorb continuation lines until
     # something that starts a new section: another marker, or a numbered drug line.
+    # A narrative prescription writes "Start Tab Pantoprazole..." or "I am stopping
+    # his current prescription of..." rather than leading with the dosage form. Those
+    # verbs never matched here, so a stop instruction or a new drug directive kept
+    # being read as MORE of whatever section was already open — an O/E vitals line
+    # absorbing the rest of the document, sentence by sentence, into itself.
     _CONTINUES = re.compile(
         r'^(?:\d+[\.\)]|Rx\b|Tab\b|Cap\b|Syr\b|Inj\b|c/o|h/o|o/e|adv|advice|notes|'
-        r'impression|diagnosis|dx|medications?)\b', re.I)
+        r'impression|diagnosis|dx|medications?|'
+        r'start(?:ing|ed)?\b|stop(?:ping|ped)?\b|discontinu\w*|add(?:ing)?\b|'
+        r'continu(?:e|ing)\b|withhold\w*|withheld\b|ceas\w*|i\s+am\b|i\'m\b)', re.I)
 
     # A prescription ends with the prescriber, not with more advice. Without this the
     # continuation above swallowed the sign-off and the doctor's own name, degree and
@@ -296,6 +371,10 @@ def parse_medical_text(text=""):
         r'|\bReg(?:d|n|istration)?\.?\s*(?:No|Number)?\.?\s*[:#]?\s*\d'
         r'|\bLic(?:ence|ense)?\.?\s*No\b',
         re.I)
+
+    # Lines already given a home by the header loop below, so the Complaints and Plan
+    # fallback passes further down never re-read (and duplicate) the same sentence.
+    claimed_lines = set()
 
     for idx, line in enumerate(lines):
         for pattern, category in note_patterns:
@@ -312,15 +391,42 @@ def parse_medical_text(text=""):
                     cut = re.sub(r'[\s,;-]*\bDr\.?\s+[A-Z][A-Za-z.\s]*$', '', cut).strip()
                 first = cut
                 parts = [first] if first else []
-                for nxt in lines[idx + 1:]:
+                claimed_lines.add(idx)
+                for j, nxt in enumerate(lines[idx + 1:], start=idx + 1):
                     if _CONTINUES.match(nxt) or _SIGNOFF.search(nxt) or not nxt.strip():
                         break
                     parts.append(nxt.strip())
+                    claimed_lines.add(j)
                     if len(" ".join(parts)) > 300:  # a note, not the whole page
                         break
                 body = " ".join(parts).strip(" .,;-")
                 if body:
                     clinical_notes.append(f"{category}: {body}")
+
+    # A discontinuation instruction has no header of its own ("C/O:", "Adv:" etc.), so
+    # without this it either fell into whatever section happened to be open above it
+    # (Category Bleed — an O/E vitals note ending with an unrelated stop instruction),
+    # or, once that absorption was fixed, floated completely unclassified. Route it to
+    # its own category. The safety-critical part — recovering (or honestly flagging
+    # the loss of) the drug it refers to — runs after medication extraction below,
+    # once `medications` actually exists; this pass only records the note text and
+    # remembers which lines to hand off.
+    stop_sentences = []  # [(line_index, body_text)]
+    for idx, line in enumerate(lines):
+        if idx in claimed_lines or not _STOP_WORDS.search(line):
+            continue
+        parts = [line.strip()]
+        claimed_lines.add(idx)
+        for j, nxt in enumerate(lines[idx + 1:], start=idx + 1):
+            if _CONTINUES.match(nxt) or _SIGNOFF.search(nxt) or not nxt.strip():
+                break
+            parts.append(nxt.strip())
+            claimed_lines.add(j)
+            if len(" ".join(parts)) > 200:
+                break
+        body = " ".join(parts).strip(" .,;-")
+        clinical_notes.append(f"Discontinued / Plan: {body}")
+        stop_sentences.append(body)
 
     # A camera crop that clips the top of the page removes the "C/O" header along
     # with everything above it, and the header-anchored loop above then finds no chief
@@ -339,7 +445,10 @@ def parse_medical_text(text=""):
             r'\b(?:fever|chills|cough|cold|headache|nausea|vomit\w*|diarrh[eo]a|'
             r'constipation|pain|ache|irritation|swelling|rash|dizz\w*|fatigue|'
             r'weakness|breathless\w*|dyspnea|palpitation\w*|discharge|bleeding|'
-            r'burning|itching|numbness|tingling|cramp\w*)\b', re.I)
+            r'burning|itching|numbness|tingling|cramp\w*|'
+            # "mild chest discomfort" was missed entirely — none of these were here.
+            r'discomfort|tightness|pressure|heaviness|throb\w*|stiff\w*|'
+            r'lethargy|malaise|anxiety|insomnia|drows\w*)\b', re.I)
         # A bare "Rx" is commonly just the page's title, sitting ABOVE Patient details
         # and Complaints — not the start of the drug list. Gating on it stopped the
         # scan on line 1 before it ever reached "Complaints:" further down. Require
@@ -349,9 +458,15 @@ def parse_medical_text(text=""):
             r'^(?:\d+[\.\)]|Rx\s*[:\-]|Medications?\s*:|Tab\b|Cap\b|Syr\b|Inj\b)', re.I)
 
         candidate = []
-        for line in lines:
+        for idx, line in enumerate(lines):
             if _RX_START.match(line) or _SIGNOFF.search(line):
                 break  # the prescription (or the footer) has started; stop looking
+            if idx in claimed_lines:
+                # Already captured under a real header (commonly O/E vitals, which
+                # can precede the drug list and — after adding "pressure" to the
+                # symptom list for genuine complaints like chest pressure — would
+                # otherwise duplicate a blood-pressure reading as an inferred complaint.
+                continue
             if _SYMPTOM_WORDS.search(line):
                 candidate.append(line)
         if candidate:
@@ -360,6 +475,28 @@ def parse_medical_text(text=""):
             # the same honesty the "Not specified" duration and the OCR-correction
             # note already apply elsewhere in this file.
             clinical_notes.insert(0, f"Complaints (inferred — no header found): {body}")
+
+    # An investigation order ("ECG done tomorrow morning") does not always sit under
+    # an explicit "Advice:"/"Plan:" header — it can be its own floating sentence, and
+    # the header-anchored loop then drops it entirely. Same bounded, honestly-labelled
+    # approach as the complaint inference above: recognise investigation/plan
+    # vocabulary rather than guess at prose, and never re-claim a line another
+    # category already owns.
+    _PLAN_WORDS = re.compile(
+        r'\b(?:ECG|EKG|X-?ray|USG|ultrasound|sonograph\w*|MRI|CT\s*scan|biopsy|'
+        r'blood\s+test|lab\s+test|follow[\s-]?up|review\s+(?:after|in)|repeat\s+'
+        r'(?:visit|test)|admit(?:ted)?|refer(?:red|ral)?|done\s+tomorrow|'
+        r'scheduled\s+for|advised\s+for)\b', re.I)
+    plan_lines = [
+        line.strip() for idx, line in enumerate(lines)
+        if idx not in claimed_lines and not _SIGNOFF.search(line)
+        and _PLAN_WORDS.search(line)
+    ]
+    if plan_lines:
+        clinical_notes.append(
+            f"Plan / Investigations (inferred — no header found): "
+            f"{' '.join(plan_lines).strip(' .,;-')}"
+        )
 
     # 3. DYNAMIC MEDICATION EXTRACTION
     medications = []
@@ -425,7 +562,8 @@ def parse_medical_text(text=""):
         for match in dosage_pattern.finditer(line):
             raw_name = match.group(1).strip()
             dosage = match.group(2).strip()
-            frequency = (match.group(3).strip() if match.group(3) else "As directed")
+            frequency = (match.group(3).strip() if match.group(3)
+                         else (extract_frequency(scope) or "As directed"))
             # Prefer whatever the regex captured, else scan the line and its
             # continuation, else say so. Never invent a course length.
             duration = (match.group(4).strip() if match.group(4)
@@ -447,7 +585,8 @@ def parse_medical_text(text=""):
                                 'platelet', 'platelets', 'wbc', 'rbc', 'tsh', 't3', 't4',
                                 'bilirubin', 'albumin', 'sodium', 'potassium', 'glucose',
                                 'ppbs', 'fbs', 'esr', 'crp', 'uric']
-            if clean_name.lower() not in ignore_list and len(clean_name) >= 3:
+            if (clean_name.lower() not in ignore_list and len(clean_name) >= 3
+                    and not looks_like_ocr_garbage(clean_name)):
                 fixed_name, was_corrected = correct_drug_name(clean_name)
                 drug_key = fixed_name.lower()
                 status = classify_assertion(line)
@@ -500,7 +639,8 @@ def parse_medical_text(text=""):
                                 'platelet', 'platelets', 'wbc', 'rbc', 'tsh', 't3', 't4',
                                 'bilirubin', 'albumin', 'sodium', 'potassium', 'glucose',
                                 'ppbs', 'fbs', 'esr', 'crp', 'uric']
-            if clean_name.lower() not in ignore_list and len(clean_name) >= 3:
+            if (clean_name.lower() not in ignore_list and len(clean_name) >= 3
+                    and not looks_like_ocr_garbage(clean_name)):
                 drug_key = clean_name.lower()
                 if drug_key not in seen_drugs:
                     seen_drugs.add(drug_key)
@@ -513,6 +653,53 @@ def parse_medical_text(text=""):
                         "status": "ACTIVE",
                         "class": drug_info["class"]
                     })
+
+    # Now that normal extraction has run, resolve each stop-sentence found above
+    # against the medications it actually produced. This is the safety-critical half
+    # of the discontinuation fix: "I am stopping his current prescription of Ibuprofen"
+    # must flip an ALREADY-ACTIVE Ibuprofen entry to DISCONTINUED, and a stop sentence
+    # naming a drug that was NEVER otherwise mentioned must still produce a record —
+    # never nothing.
+    for body in stop_sentences:
+        residual = body
+        for _ in range(8):
+            stripped = _NARRATIVE_PREFIX.sub('', residual, count=1).strip()
+            if stripped == residual:
+                break
+            residual = stripped
+        residual = residual.strip(' .:,-')
+
+        if residual and len(residual) >= 3 and re.search(r'[A-Za-z]', residual):
+            fixed_name, _ = correct_drug_name(residual)
+            key = fixed_name.lower()
+            matched_existing = False
+            for existing in medications:
+                if existing["name"].lower() == key or key in existing["name"].lower():
+                    existing["status"] = "DISCONTINUED"
+                    matched_existing = True
+            if not matched_existing and key not in seen_drugs:
+                seen_drugs.add(key)
+                medications.append({
+                    "name": fixed_name.capitalize() if fixed_name.islower() else fixed_name,
+                    "dosage": "Not specified", "frequency": "Not specified",
+                    "duration": "Not specified", "status": "DISCONTINUED",
+                    "class": "Prescription Med", "ocrCorrected": False,
+                    "ocrOriginal": None, "taperSchedule": [],
+                    # No dose/route was recoverable from paper — this entry came from
+                    # a stop sentence, so a clinician must confirm the drug before
+                    # trusting it, unlike a normally-extracted entry.
+                    "unconfirmed": True,
+                })
+        else:
+            # The sentence gives us nothing to name — "I am stopping his current
+            # prescription of" with nothing after "of" at all. Inventing a drug name
+            # here would be worse than admitting we don't have one: surface that
+            # SOMETHING was discontinued and could not be identified, rather than
+            # silently losing the instruction the way the old code did.
+            clinical_notes.append(
+                "⚠ A medication was discontinued but its name was not captured in "
+                "the scanned text — verify against the original document."
+            )
 
     # 4. PAST MEDICAL HISTORY & DIAGNOSES
     past_history = []
