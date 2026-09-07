@@ -271,6 +271,12 @@ def mongo_encounters():
         data = req_json or request.form or {}
         patient_info = data.get("patient", {})
         answers = data.get("answers", {})
+        # Answers the patient gave to the AI-generated follow-up questions. Merged
+        # into the same answers dict (mirroring how backend/app.py stores them) so
+        # they land on the record rather than being dropped on submit.
+        ai_answers = data.get("aiAnswers", {})
+        if ai_answers:
+            answers = {**answers, "ai_follow_up": ai_answers}
         vitals = data.get("vitals", {})
         triage = data.get("triage", {})
         scanned_doc = data.get("scannedDoc", {})
@@ -280,7 +286,7 @@ def mongo_encounters():
             patient_info.get("abha_id", "91-8840-2910-4491"),
             patient_info.get("abha_id", "91-8840-2910-4491"),
             data.get("careMode", "allopathy"),
-            data.get("symptomCategory", "Routine Checkup"),
+            data.get("chief_complaint") or data.get("symptomCategory", "Routine Checkup"),
             answers,
             vitals,
             triage,
@@ -411,6 +417,38 @@ def ocr_scan():
     except Exception as err:
         print("OCR Scan Endpoint Error:", err)
         return jsonify({"success": False, "error": str(err)}), 500
+
+# --- LOCAL OLLAMA DYNAMIC QUESTIONING ---
+# Ported from backend/app.py so the whole app can run on ONE backend. app.py is the
+# SQLite build: it has no Gemini OCR, no /api/translations route and no doctor
+# sign-off route, so running it to get this feature would have cost all three.
+# The import stays inside the try: with Ollama absent this route 503s and the
+# frontend falls back to the deterministic decision tree, which is the intended
+# degrade path — the kiosk must never hard-fail because a local model is missing.
+
+@app.route('/api/ai/next-question', methods=['POST'])
+def generate_next_ai_question():
+    """Generate one validated local Ollama question or signal frontend fallback."""
+    data = request.get_json(silent=True) or {}
+
+    try:
+        from ollama_question_harness import generate_question
+
+        result = generate_question(
+            chief_complaint=data.get('chief_complaint', ''),
+            track=data.get('track', 'allopathy'),
+            module=data.get('module', 'general'),
+            prior_qa=data.get('prior_qa', []),
+            last_answer=data.get('last_answer', ''),
+        )
+        return jsonify({"success": True, "question": result}), 200
+    except Exception as err:
+        app.logger.warning("[AI_FALLBACK] %s", err)
+        return jsonify({
+            "success": False,
+            "fallback": "decision_tree",
+            "error": "Local AI question generation unavailable",
+        }), 503
 
 @app.route('/api/translations/<lng>', methods=['GET'])
 @app.route('/api/translations/<lng>/<ns>', methods=['GET'])

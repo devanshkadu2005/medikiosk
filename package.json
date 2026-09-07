@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": "python backend/app_mongo.py",
+    "dev:hardware": "python backend/hardware_bridge.py",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"
