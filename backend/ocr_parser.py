@@ -147,6 +147,37 @@ def clean_drug_name(raw=""):
     return name.strip(' .:,-')
 
 
+_BARE_DRUG_LINE = re.compile(
+    r'^\s*(?:\d+[\.\)]\s*)?(?:Tab|Cap|Inj|Syr|Tablet|Capsule|Ointment|Drops)?\.?\s*'
+    r'([A-Za-z][A-Za-z\-]{2,}(?:\s+[A-Za-z\-]{2,}){0,1})', re.I)
+
+# The next line after a truncated stop sentence is not always the drug — it can just
+# as easily be the NEXT section starting ("Advice: rest and fluids."). Without this,
+# "Advice" itself was matched as a drug name. Anything that reads as one of these
+# headers is never a candidate, no matter how drug-name-shaped its first word looks.
+_NOT_A_DRUG_LINE = re.compile(
+    r'^\s*(?:adv(?:ice|ised)?|plan|notes?|impression|diagnosis|dx|complain\w*|'
+    r'symptoms|c/o|h/o|o/e|medications?|rx)\b[\s:.\-]', re.I)
+
+
+def name_from_bare_line(line=""):
+    """Pull a drug-name candidate off a line that names a drug with no full dose.
+
+    "I am stopping his current prescription of\nTab Ibuprofen" splits the verb from
+    its object across two lines — the sentence gives classify_assertion nothing to
+    resolve, but the drug name is sitting right there on the next line. Deliberately
+    narrow: stops at the first digit (so "Tab Ibuprofen 400mg BD" yields "Ibuprofen",
+    not "Ibuprofen 400mg"), rejects the line outright if it reads as some OTHER
+    section starting (Advice/Plan/C-O/O-E/...), and only ever looks at ONE specific,
+    already-identified line — never a general scan — so it cannot attach the wrong
+    drug to the wrong instruction.
+    """
+    if _NOT_A_DRUG_LINE.match(line or ""):
+        return ""
+    m = _BARE_DRUG_LINE.match(line or "")
+    return m.group(1).strip() if m else ""
+
+
 # --- Tapering / multi-stage schedules ----------------------------------------------
 # "2 tabs daily x3, then 1 tab x3, then 1/2 tab daily" is not one dose — it is three.
 # The old parser had no idea a taper existed and quietly kept only the first stage,
@@ -411,22 +442,30 @@ def parse_medical_text(text=""):
     # the loss of) the drug it refers to — runs after medication extraction below,
     # once `medications` actually exists; this pass only records the note text and
     # remembers which lines to hand off.
-    stop_sentences = []  # [(line_index, body_text)]
+    stop_sentences = []  # [(body_text, index_of_line_right_after_the_note)]
     for idx, line in enumerate(lines):
         if idx in claimed_lines or not _STOP_WORDS.search(line):
             continue
         parts = [line.strip()]
         claimed_lines.add(idx)
+        last_claimed = idx
         for j, nxt in enumerate(lines[idx + 1:], start=idx + 1):
             if _CONTINUES.match(nxt) or _SIGNOFF.search(nxt) or not nxt.strip():
                 break
             parts.append(nxt.strip())
             claimed_lines.add(j)
+            last_claimed = j
             if len(" ".join(parts)) > 200:
                 break
         body = " ".join(parts).strip(" .,;-")
         clinical_notes.append(f"Discontinued / Plan: {body}")
-        stop_sentences.append(body)
+        # The sentence commonly trails off exactly where the drug name would start —
+        # "I am stopping his current prescription of\nTab Ibuprofen" — and that next
+        # line is precisely what made _CONTINUES stop the note here (a dosage-form
+        # word at line start). Hand its index along so the drug can still be resolved
+        # once medication extraction has run, without letting that line's TEXT bleed
+        # into the note itself.
+        stop_sentences.append((body, last_claimed + 1))
 
     # A camera crop that clips the top of the page removes the "C/O" header along
     # with everything above it, and the header-anchored loop above then finds no chief
@@ -660,7 +699,7 @@ def parse_medical_text(text=""):
     # must flip an ALREADY-ACTIVE Ibuprofen entry to DISCONTINUED, and a stop sentence
     # naming a drug that was NEVER otherwise mentioned must still produce a record —
     # never nothing.
-    for body in stop_sentences:
+    for body, next_idx in stop_sentences:
         residual = body
         for _ in range(8):
             stripped = _NARRATIVE_PREFIX.sub('', residual, count=1).strip()
@@ -668,6 +707,13 @@ def parse_medical_text(text=""):
                 break
             residual = stripped
         residual = residual.strip(' .:,-')
+
+        # The sentence itself named nothing ("...prescription of" and no more) — try
+        # the very next line, which is exactly where _CONTINUES cut the note off and
+        # exactly where a split "verb on one line, drug on the next" sentence puts
+        # the object. Bounded to that one specific line, not a general scan ahead.
+        if (not residual or len(residual) < 3) and 0 <= next_idx < len(lines):
+            residual = name_from_bare_line(lines[next_idx])
 
         if residual and len(residual) >= 3 and re.search(r'[A-Za-z]', residual):
             fixed_name, _ = correct_drug_name(residual)
