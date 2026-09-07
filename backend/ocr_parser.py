@@ -114,7 +114,33 @@ def clean_drug_name(raw=""):
     return name.strip(' .:,-')
 
 
+# --- Tapering / multi-stage schedules ----------------------------------------------
+# "2 tabs daily x3, then 1 tab x3, then 1/2 tab daily" is not one dose — it is three.
+# The old parser had no idea a taper existed and quietly kept only the first stage,
+# so the record understated the actual (higher, then lower) exposure and lost the
+# stop point entirely. A steroid taper is exactly where that kind of quiet loss
+# causes harm, so this is treated like the duration fix: when we cannot express the
+# real instruction in one field, we say so and preserve it whole rather than guess.
 DURATION_UNSPECIFIED = "Not specified"
+
+_TAPER_SPLIT = re.compile(r'\bthen\b|(?<=days),(?=\s*\d)', re.I)
+
+
+def detect_taper(line=""):
+    """Return the list of stage-texts if `line` reads as a tapering schedule, else []."""
+    segments = [s.strip(" ,.") for s in _TAPER_SPLIT.split(line or "") if s.strip(" ,.")]
+    if len(segments) < 2:
+        return []
+    # Require at least two segments to actually carry a quantity — otherwise "the
+    # patient, then the family..." in a narrative note would be misread as a taper.
+    with_qty = [s for s in segments if re.search(r'\d', s)]
+    if len(with_qty) < 2:
+        return []
+    # Stage 1 carries the item number and drug name ("4. Tab Prednisolone 10mg: 2
+    # tabs..."); the caller already knows the drug, so trim that prefix for display.
+    segments[0] = re.sub(r'^\d+[\.\)]\s*', '', segments[0])
+    segments[0] = re.sub(r'^[^:]{0,40}:\s*', '', segments[0])
+    return segments
 
 # Duration sits anywhere on the line, not necessarily right after the frequency:
 #   "1 tab thrice daily (tid) x 5 days. After food."
@@ -313,7 +339,11 @@ def parse_medical_text(text=""):
         # Leading separator matters: a clean transcription keeps the prescriber's colon
         # ("625mg : 1 tab thrice daily"), which the damaged OCR had dropped. Without it
         # the filler fails to match and the frequency is lost all over again.
-        r'(?:\s*[:\-,]?\s*\d*\s*(?:tab|cap|tsp|tbsp|drops?)s?\.?)?'
+        # "1/2 tab" and "½ tab" as a quantity: without this, "4mg 1/2 tab OD x 5 days"
+        # failed to match the filler at all (only a bare digit was allowed), so the
+        # frequency and duration after it were never reached and the drug fell back
+        # to "As directed" despite OD being right there on the line.
+        r'(?:\s*[:\-,]?\s*(?:\d+\/\d+|½|¼|¾|\d*\.?\d*)\s*(?:tab|cap|tsp|tbsp|drops?)s?\.?)?'
         # ...and a parenthetical volume can sit in the same place: "2 tsp (10ml) tid".
         r'(?:\s*\([^)]{0,14}\))?'
         r'(?:\s*(?:--|-|:|,|\()?\s*(?P<freq>[0-1]-[0-1]-[0-1]|1-0-1|1-0-0|0-0-1|1-1-1|once daily|twice daily|thrice daily|four times daily|OD|BD|TDS|TID|QDS|QID|HS|STAT|bedtime|morning|night|SOS|after meals|before meals)\b)?'
@@ -340,15 +370,31 @@ def parse_medical_text(text=""):
         nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
         scope = line if (not nxt or _NEW_ITEM.match(nxt)) else f"{line} {nxt}"
 
+        # A tapering schedule cannot be told as one dose/frequency/duration triple
+        # without discarding stages, and the old code was silently keeping only the
+        # first one. Deliberately scoped to LINE, not `scope`: `scope` is built for the
+        # duration lookahead, which appends the next physical line whenever it doesn't
+        # look like a new drug entry — a following lab-value line ("HbA1c 8.2% ...")
+        # is not a new entry either, so it was getting absorbed into the last taper
+        # stage. A taper is virtually always written on one physical line; a
+        # multi-line taper is a known limitation, not silently guessed at here.
+        taper_stages = detect_taper(line)
+
         # Pattern A
         for match in dosage_pattern.finditer(line):
             raw_name = match.group(1).strip()
             dosage = match.group(2).strip()
-            frequency = match.group(3).strip() if match.group(3) else "As directed"
+            frequency = (match.group(3).strip() if match.group(3) else "As directed")
             # Prefer whatever the regex captured, else scan the line and its
             # continuation, else say so. Never invent a course length.
             duration = (match.group(4).strip() if match.group(4)
                         else extract_duration(scope))
+
+            if taper_stages:
+                # Say plainly that this is a schedule, not a flat dose, and keep every
+                # stage the paper actually wrote — nothing summarised, nothing dropped.
+                frequency = "TAPERING SCHEDULE — see stages"
+                duration = f"{len(taper_stages)}-stage taper"
 
             clean_name = clean_drug_name(raw_name)
 
@@ -387,7 +433,10 @@ def parse_medical_text(text=""):
                         # Surfaced so the doctor can see we changed a drug name, and
                         # what it said on the paper. Never a silent correction.
                         "ocrCorrected": was_corrected,
-                        "ocrOriginal": clean_name if was_corrected else None
+                        "ocrOriginal": clean_name if was_corrected else None,
+                        # Empty for a normal medication; the full schedule when the
+                        # single dosage/frequency/duration above cannot represent it.
+                        "taperSchedule": taper_stages
                     })
 
         # Pattern B

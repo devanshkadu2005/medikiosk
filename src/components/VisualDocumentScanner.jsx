@@ -465,30 +465,46 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
                         ACTIVE:       'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
                       }[status] || 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400';
                       const stopped = status === 'DISCONTINUED';
+                      const hasTaper = m.taperSchedule && m.taperSchedule.length > 0;
                       return (
-                      <div key={idx} className={`p-3 rounded-xl bg-slate-950 border flex items-center justify-between gap-2 text-xs ${stopped ? 'border-rose-500/30' : 'border-slate-800'}`}>
-                        <div className="flex items-center gap-2.5">
-                          <span className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 font-bold text-xs">
-                            💊
-                          </span>
-                          <div>
-                            <span className={`font-bold ${stopped ? 'text-slate-500 line-through' : 'text-slate-100'}`}>{m.name} {m.dosage}</span>
-                            <span className="text-slate-400 block text-[11px]">
-                              {m.frequency} ({m.duration})
-                              {status === 'CONDITIONAL' && ' · take only when needed'}
+                      <div key={idx} className={`p-3 rounded-xl bg-slate-950 border ${hasTaper ? 'border-sky-500/40' : (stopped ? 'border-rose-500/30' : 'border-slate-800')}`}>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <span className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 font-bold text-xs">
+                              💊
                             </span>
-                            {m.ocrCorrected && (
-                              // Never silently correct a medicine name: show what the
-                              // paper actually said so a clinician can overrule us.
-                              <span className="text-amber-400/80 block text-[10px] font-mono">
-                                OCR read “{m.ocrOriginal}” — corrected
+                            <div>
+                              <span className={`font-bold ${stopped ? 'text-slate-500 line-through' : 'text-slate-100'}`}>{m.name} {m.dosage}</span>
+                              <span className="text-slate-400 block text-[11px]">
+                                {m.frequency} ({m.duration})
+                                {status === 'CONDITIONAL' && ' · take only when needed'}
                               </span>
-                            )}
+                              {m.ocrCorrected && (
+                                // Never silently correct a medicine name: show what the
+                                // paper actually said so a clinician can overrule us.
+                                <span className="text-amber-400/80 block text-[10px] font-mono">
+                                  OCR read “{m.ocrOriginal}” — corrected
+                                </span>
+                              )}
+                            </div>
                           </div>
+                          <span className={`px-2 py-0.5 border rounded text-[10px] font-mono font-bold ${tone}`}>
+                            {status}
+                          </span>
                         </div>
-                        <span className={`px-2 py-0.5 border rounded text-[10px] font-mono font-bold ${tone}`}>
-                          {status}
-                        </span>
+                        {hasTaper && (
+                          // A tapering schedule cannot be shown as one dose — the old
+                          // parser kept only the first stage and silently dropped the
+                          // rest. Show every stage the paper actually wrote instead.
+                          <ol className="mt-2.5 pt-2.5 border-t border-slate-800 space-y-1">
+                            {m.taperSchedule.map((stage, i) => (
+                              <li key={i} className="text-[11px] text-sky-300 flex gap-2">
+                                <span className="font-mono text-sky-500/70 shrink-0">{i + 1}.</span>
+                                <span>{stage}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
                       </div>
                     );})}
                   </div>
