@@ -89,10 +89,18 @@ def normalize_ocr_text(text=""):
         (r'\bCap\.\s*', 'Cap '),
         (r'\bInj\.\s*', 'Inj '),
         (r'\bDr\.\s*', 'Dr. '),
-        (r'B\.?P\.?\s*[:\-]?\s*([0-9O0]+)\s*[\/\\]\s*([0-9O0]+)', lambda m: f"BP: {m.group(1).replace('O','0').replace('o','0')}/{m.group(2).replace('O','0').replace('o','0')} mmHg"),
-        (r'Pulse\s*[:\-]?\s*(\d{2,3})', r'Pulse: \1 bpm'),
+        # Each of these CONSUMES any unit already present before re-adding one.
+        # Previously they only appended, producing "130/80 mmHg mmHg" and "88 bpm/min".
+        (r'B\.?P\.?\s*[:\-]?\s*([0-9O0]+)\s*[\/\\]\s*([0-9O0]+)\s*(?:mm\s*Hg)?',
+         lambda m: f"BP: {m.group(1).replace('O','0').replace('o','0')}/{m.group(2).replace('O','0').replace('o','0')} mmHg"),
+        (r'Pulse\s*[:\-]?\s*(\d{2,3})\s*(?:bpm|\/\s*min|per\s*min)?', r'Pulse: \1 bpm'),
         (r'SpO2\s*[:\-]?\s*(\d{2,3})\s*%?', r'SpO2: \1%'),
-        (r'Temp(?:erature)?\s*[:\-]?\s*(\d{2,3}(?:\.\d)?)\s*(?:F|C)?', r'Temp: \1°F')
+        # NEVER force the unit. This used to rewrite every temperature as °F, so a
+        # perfectly normal "Temp: 37.2 C" was recorded as "37.2°F" — profound
+        # hypothermia. Keep the unit that was written; only infer one when it is
+        # missing, and infer it from the value (Indian OPD charts use both scales).
+        (r'Temp(?:erature)?\s*[:\-]?\s*(\d{2,3}(?:\.\d)?)\s*(?:°\s*)?([FC])?\b',
+         lambda m: f"Temp: {m.group(1)}°{(m.group(2) or ('F' if float(m.group(1)) > 50 else 'C')).upper()}")
     ]
 
     cleaned = text
@@ -161,18 +169,43 @@ def parse_medical_text(text=""):
         r'^(?:\d+[\.\)]|Rx\b|Tab\b|Cap\b|Syr\b|Inj\b|c/o|h/o|o/e|adv|advice|notes|'
         r'impression|diagnosis|dx|medications?)\b', re.I)
 
+    # A prescription ends with the prescriber, not with more advice. Without this the
+    # continuation above swallowed the sign-off and the doctor's own name, degree and
+    # registration number were rendered inside "Clinical Advice":
+    #   "Clinical Advice: ... Rest. Dr. Rajiv Mehra, Orthopedics MBBS, MS Ortho
+    #    Reg. No. 2019/44210"
+    # Anything from the sign-off down belongs to the footer, so stop there.
+    _SIGNOFF = re.compile(
+        r'^\s*(?:Dr\.?\s|Sign|Signature|Seal|Stamp|Consultant\b|Prof\.?\s)'
+        r'|\b(?:MBBS|MD|MS|DNB|DM|MCh|BAMS|BHMS|BUMS|BDS|MPH|DGO|DCH|FRCS|MRCP)\b'
+        r'|\bReg(?:d|n|istration)?\.?\s*(?:No|Number)?\.?\s*[:#]?\s*\d'
+        r'|\bLic(?:ence|ense)?\.?\s*No\b',
+        re.I)
+
     for idx, line in enumerate(lines):
         for pattern, category in note_patterns:
             match = re.search(pattern, line, re.I)
             if match and match.group(1).strip():
-                parts = [match.group(1).strip()]
+                head = match.group(1).strip()
+                cut = _SIGNOFF.split(head)[0].strip()
+                if cut != head:
+                    # A credential or registration number was cut, so we know a sign-off
+                    # block starts here — the prescriber's name immediately before it is
+                    # part of that block too. Only strip a TRAILING "Dr. Name": advice
+                    # legitimately says "review with Dr. Sharma after 5 days", and that
+                    # has prose after it, so it survives.
+                    cut = re.sub(r'[\s,;-]*\bDr\.?\s+[A-Z][A-Za-z.\s]*$', '', cut).strip()
+                first = cut
+                parts = [first] if first else []
                 for nxt in lines[idx + 1:]:
-                    if _CONTINUES.match(nxt) or not nxt.strip():
+                    if _CONTINUES.match(nxt) or _SIGNOFF.search(nxt) or not nxt.strip():
                         break
                     parts.append(nxt.strip())
                     if len(" ".join(parts)) > 300:  # a note, not the whole page
                         break
-                clinical_notes.append(f"{category}: {' '.join(parts)}")
+                body = " ".join(parts).strip(" .,;-")
+                if body:
+                    clinical_notes.append(f"{category}: {body}")
 
     # 3. DYNAMIC MEDICATION EXTRACTION
     medications = []
