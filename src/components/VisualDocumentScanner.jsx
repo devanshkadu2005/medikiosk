@@ -454,22 +454,43 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
                     Prescribed Active Medications Extracted
                   </span>
                   <div className="space-y-2">
-                    {scannedDoc.medications.map((m, idx) => (
-                      <div key={idx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    {scannedDoc.medications.map((m, idx) => {
+                      // The badge used to be the literal string "ACTIVE" for every row,
+                      // so a drug the doctor had STOPPED still showed green. Show the
+                      // status the parser actually determined.
+                      const status = m.status || 'ACTIVE';
+                      const tone = {
+                        DISCONTINUED: 'bg-rose-500/10 border-rose-500/40 text-rose-400',
+                        CONDITIONAL:  'bg-amber-500/10 border-amber-500/40 text-amber-400',
+                        ACTIVE:       'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
+                      }[status] || 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400';
+                      const stopped = status === 'DISCONTINUED';
+                      return (
+                      <div key={idx} className={`p-3 rounded-xl bg-slate-950 border flex items-center justify-between gap-2 text-xs ${stopped ? 'border-rose-500/30' : 'border-slate-800'}`}>
                         <div className="flex items-center gap-2.5">
                           <span className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 font-bold text-xs">
                             💊
                           </span>
                           <div>
-                            <span className="font-bold text-slate-100">{m.name} {m.dosage}</span>
-                            <span className="text-slate-400 block text-[11px]">{m.frequency} ({m.duration})</span>
+                            <span className={`font-bold ${stopped ? 'text-slate-500 line-through' : 'text-slate-100'}`}>{m.name} {m.dosage}</span>
+                            <span className="text-slate-400 block text-[11px]">
+                              {m.frequency} ({m.duration})
+                              {status === 'CONDITIONAL' && ' · take only when needed'}
+                            </span>
+                            {m.ocrCorrected && (
+                              // Never silently correct a medicine name: show what the
+                              // paper actually said so a clinician can overrule us.
+                              <span className="text-amber-400/80 block text-[10px] font-mono">
+                                OCR read “{m.ocrOriginal}” — corrected
+                              </span>
+                            )}
                           </div>
                         </div>
-                        <span className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded text-[10px] font-mono font-bold">
-                          ACTIVE
+                        <span className={`px-2 py-0.5 border rounded text-[10px] font-mono font-bold ${tone}`}>
+                          {status}
                         </span>
                       </div>
-                    ))}
+                    );})}
                   </div>
                 </div>
               ) : (

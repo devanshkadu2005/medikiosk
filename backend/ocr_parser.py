@@ -64,6 +64,56 @@ def correct_drug_name(name=""):
     return hit[0].capitalize(), True
 
 
+# --- Assertion status -------------------------------------------------------------
+# A drug on the page is not necessarily a drug the patient is taking. "I am stopping
+# his Ibuprofen" was being recorded as ACTIVE Ibuprofen, which is the most dangerous
+# thing this parser can do: a discontinued medicine presented as current.
+# Scope is the LINE, never the whole document — "stopping" on one line must not
+# discontinue the drug started on the next.
+_STOP_WORDS = re.compile(
+    r'\b(?:stop(?:ped|ping)?|discontinu(?:e|ed|ing)|withhold|withheld|omit(?:ted)?|'
+    r'ceas(?:e|ed|ing)|cancel(?:led)?|off\s+(?:the\s+)?(?:tab|cap|drug|med)|'
+    r'no\s+longer|do\s+not\s+(?:take|continue)|deprescrib\w*)\b', re.I)
+_COND_WORDS = re.compile(
+    r'\b(?:SOS|PRN|p\.r\.n|if\s+(?:needed|required|necessary|fever|pain)|'
+    r'when\s+(?:needed|required)|as\s+(?:needed|required)|only\s+if|in\s+case\s+of)\b',
+    re.I)
+
+
+def classify_assertion(scope=""):
+    """ACTIVE | DISCONTINUED | CONDITIONAL for one prescription line.
+
+    Discontinuation outranks conditional: a drug that has been stopped is stopped,
+    even if it was originally an SOS medicine.
+    """
+    if _STOP_WORDS.search(scope or ""):
+        return "DISCONTINUED"
+    if _COND_WORDS.search(scope or ""):
+        return "CONDITIONAL"
+    return "ACTIVE"
+
+
+# Narrative words that ride along in front of a drug name when the prescription is
+# written as prose rather than a numbered list: "Starting Tab Pantocid", "his current
+# prescription of Ibuprofen". Stripped repeatedly until the name settles.
+_NARRATIVE_PREFIX = re.compile(
+    r'^(?:start(?:ing|ed)?|stop(?:ping|ped)?|continu(?:e|ing)|add(?:ing)?|giv(?:e|ing)|'
+    r'tak(?:e|ing)|prescrib(?:e|ed|ing)|prescription|patient|his|her|their|the|of|on|'
+    r'with|and|also|current(?:ly)?|regular|daily|instead|Tab|Cap|Inj|Syr|Tablet|'
+    r'Capsule|Ointment|Drops)\b[\s\.:,-]*', re.I)
+
+
+def clean_drug_name(raw=""):
+    """Peel numbering, dosage form and narrative words off the front of a drug name."""
+    name = re.sub(r'^\d+[\.\)]\s*', '', (raw or '').strip())
+    for _ in range(6):                       # bounded: "his current prescription of X"
+        stripped = _NARRATIVE_PREFIX.sub('', name, count=1).strip()
+        if stripped == name:
+            break
+        name = stripped
+    return name.strip(' .:,-')
+
+
 DURATION_UNSPECIFIED = "Not specified"
 
 # Duration sits anywhere on the line, not necessarily right after the frequency:
@@ -300,8 +350,7 @@ def parse_medical_text(text=""):
             duration = (match.group(4).strip() if match.group(4)
                         else extract_duration(scope))
 
-            clean_name = re.sub(r'^\d+[\.\)]\s*', '', raw_name)
-            clean_name = re.sub(r'^(?:Tab|Cap|Inj|Syr|Tablet|Capsule|Ointment|Drops)\s+', '', clean_name, flags=re.I).strip()
+            clean_name = clean_drug_name(raw_name)
 
             ignore_list = ['test', 'name', 'result', 'unit', 'date', 'patient', 'ref', 'high', 'low', 'normal', 'report', 'fasting', 'blood', 'sugar', 'creatinine', 'urea', 'age', 'gender', 'phone', 'page', 'temp', 'pulse', 'bp', 'spo2',
                                 # Lab analytes carry a unit ('Hemoglobin 13.5 g/dL')
@@ -314,7 +363,18 @@ def parse_medical_text(text=""):
             if clean_name.lower() not in ignore_list and len(clean_name) >= 3:
                 fixed_name, was_corrected = correct_drug_name(clean_name)
                 drug_key = fixed_name.lower()
-                if drug_key not in seen_drugs:
+                status = classify_assertion(line)
+                if drug_key in seen_drugs:
+                    # The same drug named twice: "Patient on Ibuprofen 400mg BD" then
+                    # "I am stopping his Ibuprofen". The stop instruction is the later,
+                    # authoritative one, so let it overwrite the earlier ACTIVE entry
+                    # rather than being discarded as a duplicate.
+                    if status == "DISCONTINUED":
+                        for existing in medications:
+                            if existing["name"].lower() == drug_key:
+                                existing["status"] = "DISCONTINUED"
+                    continue
+                if True:
                     seen_drugs.add(drug_key)
                     drug_info = KNOWN_DRUG_MAP.get(drug_key, {"class": "Prescription Med"})
                     medications.append({
@@ -322,7 +382,7 @@ def parse_medical_text(text=""):
                         "dosage": dosage,
                         "frequency": frequency,
                         "duration": duration,
-                        "status": "ACTIVE",
+                        "status": status,
                         "class": drug_info["class"],
                         # Surfaced so the doctor can see we changed a drug name, and
                         # what it said on the paper. Never a silent correction.
@@ -340,8 +400,7 @@ def parse_medical_text(text=""):
             duration = (match.group(4).strip() if match.group(4)
                         else extract_duration(line))
 
-            clean_name = re.sub(r'^\d+[\.\)]\s*', '', raw_name)
-            clean_name = re.sub(r'^(?:Tab|Cap|Inj|Syr|Tablet|Capsule|Ointment|Drops)\s+', '', clean_name, flags=re.I).strip()
+            clean_name = clean_drug_name(raw_name)
 
             ignore_list = ['test', 'name', 'result', 'unit', 'date', 'patient', 'ref', 'high', 'low', 'normal', 'report', 'fasting', 'blood', 'sugar', 'creatinine', 'urea', 'age', 'gender', 'phone', 'page', 'temp', 'pulse', 'bp', 'spo2',
                                 # Lab analytes carry a unit ('Hemoglobin 13.5 g/dL')
