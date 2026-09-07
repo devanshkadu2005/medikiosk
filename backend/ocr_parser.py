@@ -267,7 +267,9 @@ def parse_medical_text(text=""):
     # 2. DYNAMIC CLINICAL NOTES & WRITTEN IMPRESSIONS
     clinical_notes = []
     note_patterns = [
-        (r'(?:c\/o|complaining of|chief complaint|symptoms)[:\s]+(.*)', "Complaints (C/O)"),
+        # "Complaints:" is at least as common a heading as the C/O shorthand it was
+        # missing entirely — a real header was being ignored in favour of guessing.
+        (r'(?:c\/o|complain(?:t|ts|ing of)|chief complaint|presenting complaint|symptoms)[:\s]+(.*)', "Complaints (C/O)"),
         (r'(?:h\/o|history of)[:\s]+(.*)', "History (H/O)"),
         (r'(?:o\/e|on examination|vitals)[:\s]+(.*)', "On Examination (O/E)"),
         (r'(?:adv|advice|advised|plan)[:\s]+(.*)', "Clinical Advice"),
@@ -319,6 +321,45 @@ def parse_medical_text(text=""):
                 body = " ".join(parts).strip(" .,;-")
                 if body:
                     clinical_notes.append(f"{category}: {body}")
+
+    # A camera crop that clips the top of the page removes the "C/O" header along
+    # with everything above it, and the header-anchored loop above then finds no chief
+    # complaint at all — not a garbled one, NONE. This was the reported failure: the
+    # word "irritation" (the tail of a cropped "throat irritation") produced nothing.
+    #
+    # Full free-text symptom extraction needs real language understanding — this is
+    # exactly the case the roadmap correctly points at an LLM for, and that is the
+    # Gemini rewrite this project is moving toward. Regex cannot safely GUESS which
+    # sentence is the complaint. What it CAN safely do is recognise symptom vocabulary
+    # and say "this looks like a complaint, unconfirmed" — bounded to the region before
+    # the prescription starts, and only when no C/O header was found at all, so it
+    # never competes with or silently overrides a real header match.
+    if not any(n.startswith("Complaints") for n in clinical_notes):
+        _SYMPTOM_WORDS = re.compile(
+            r'\b(?:fever|chills|cough|cold|headache|nausea|vomit\w*|diarrh[eo]a|'
+            r'constipation|pain|ache|irritation|swelling|rash|dizz\w*|fatigue|'
+            r'weakness|breathless\w*|dyspnea|palpitation\w*|discharge|bleeding|'
+            r'burning|itching|numbness|tingling|cramp\w*)\b', re.I)
+        # A bare "Rx" is commonly just the page's title, sitting ABOVE Patient details
+        # and Complaints — not the start of the drug list. Gating on it stopped the
+        # scan on line 1 before it ever reached "Complaints:" further down. Require
+        # "Rx" to be followed by a colon or an actual drug line, which is what
+        # distinguishes "here is the prescription" from "Rx:\n1. Tab ...".
+        _RX_START = re.compile(
+            r'^(?:\d+[\.\)]|Rx\s*[:\-]|Medications?\s*:|Tab\b|Cap\b|Syr\b|Inj\b)', re.I)
+
+        candidate = []
+        for line in lines:
+            if _RX_START.match(line) or _SIGNOFF.search(line):
+                break  # the prescription (or the footer) has started; stop looking
+            if _SYMPTOM_WORDS.search(line):
+                candidate.append(line)
+        if candidate:
+            body = " ".join(candidate).strip(" .,;-")
+            # Labelled as inferred, never presented as if a header had been read —
+            # the same honesty the "Not specified" duration and the OCR-correction
+            # note already apply elsewhere in this file.
+            clinical_notes.insert(0, f"Complaints (inferred — no header found): {body}")
 
     # 3. DYNAMIC MEDICATION EXTRACTION
     medications = []
