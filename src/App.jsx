@@ -8,6 +8,7 @@ import DoctorDashboard from './components/DoctorDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import HardwareSimulator from './components/HardwareSimulator';
 import { hardwareAdapter } from './services/hardwareAdapter';
+import { speak } from './services/speech';
 import { useTranslation } from 'react-i18next';
 
 // URL Path to Role Resolver
@@ -31,6 +32,19 @@ const getTrackFromPath = (path) => {
   if (segment === 'allopathy') return 'allopathy';
   return null;
 };
+
+// Spec Step 1 ("Identify") explicitly bundles "selects language; grants
+// consent (audio-guided)" before login/track selection — this is the list
+// that screen renders. Greeting is spoken aloud immediately on tap so the
+// patient hears their language confirmed before reading anything.
+const ONBOARD_LANGUAGES = [
+  { code: 'en', native: 'English', english: 'English', greeting: 'English selected.' },
+  { code: 'hi', native: 'हिन्दी', english: 'Hindi', greeting: 'हिंदी भाषा चुनी गई।' },
+  { code: 'ta', native: 'தமிழ்', english: 'Tamil', greeting: 'தமிழ் மொழி தேர்ந்தெடுக்கப்பட்டது।' },
+  { code: 'te', native: 'తెలుగు', english: 'Telugu', greeting: 'తెలుగు భాష ఎంచుకోబడింది.' },
+  { code: 'mr', native: 'मराठी', english: 'Marathi', greeting: 'मराठी भाषा निवडली आहे.' },
+  { code: 'bn', native: 'বাংলা', english: 'Bengali', greeting: 'বাংলা ভাষা নির্বাচন করা হয়েছে।' },
+];
 
 export default function App() {
   const { t } = useTranslation();
@@ -60,6 +74,21 @@ export default function App() {
   });
   const [language, setLanguage] = useState('en');
   const [isHardwareModalOpen, setIsHardwareModalOpen] = useState(false);
+  // Gates the patient journey (spec Step 1: language + audio-guided consent,
+  // before login/track selection). Session-only by design — a physical kiosk
+  // serves many different patients back to back, so this must re-ask on every
+  // fresh page load rather than remembering the last patient's choice.
+  const [patientOnboarded, setPatientOnboarded] = useState(false);
+  const [onboardStep, setOnboardStep] = useState('language'); // 'language' | 'consent'
+
+  // "Audio-guided" per spec, not just readable-on-request: the consent text is
+  // spoken automatically the moment this screen appears.
+  useEffect(() => {
+    if (activeRole === 'patient' && !patientOnboarded && onboardStep === 'consent') {
+      speak(t('kiosk.consentBody'), language);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole, patientOnboarded, onboardStep]);
 
   // URL Navigation helper
   const navigateTo = (path, targetRole = null) => {
@@ -248,7 +277,60 @@ export default function App() {
             {activeRole === 'login' ? (
               <LoginPage onLogin={handleLogin} language={language} />
             ) : activeRole === 'patient' ? (
-          patientSubView === 'dashboard' ? (
+          !patientOnboarded ? (
+            onboardStep === 'language' ? (
+              <div className="max-w-3xl mx-auto px-4 py-12 text-center space-y-8">
+                <div>
+                  <h2 className="font-extrabold text-3xl text-[#142618]">{t('kiosk.langPickerTitle')}</h2>
+                  <p className="text-sm text-[#4E6552] mt-2">{t('kiosk.langPickerHint')}</p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {ONBOARD_LANGUAGES.map(l => (
+                    <button
+                      key={l.code}
+                      onClick={() => {
+                        setLanguage(l.code);
+                        import('i18next').then(m => m.default.changeLanguage(l.code));
+                        speak(l.greeting, l.code);
+                        setOnboardStep('consent');
+                      }}
+                      className="p-6 rounded-2xl border-2 border-[#F7F4E1] bg-[#FFFFFF] hover:border-[#59C749] hover:bg-[#59C749]/10 transition-all shadow-lg"
+                    >
+                      <span className="text-2xl font-extrabold text-[#142618] block">{l.native}</span>
+                      <span className="text-xs text-[#4E6552]">{l.english}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-6">
+                <h2 className="font-extrabold text-2xl text-[#142618]">{t('kiosk.consentTitle')}</h2>
+                <p className="text-sm text-[#142618] text-left bg-[#FFFFFF] border border-[#F7F4E1] rounded-2xl p-6 shadow-lg leading-relaxed">
+                  {t('kiosk.consentBody')}
+                </p>
+                <button
+                  onClick={() => speak(t('kiosk.consentBody'), language)}
+                  className="text-sm text-[#245229] hover:underline font-semibold"
+                >
+                  {t('kiosk.consentReadAloud')}
+                </button>
+                <div className="flex items-center justify-center gap-4 pt-2">
+                  <button
+                    onClick={() => navigateTo('/', 'landing')}
+                    className="px-6 py-3 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold rounded-xl transition-colors"
+                  >
+                    {t('kiosk.consentDecline')}
+                  </button>
+                  <button
+                    onClick={() => setPatientOnboarded(true)}
+                    className="px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
+                  >
+                    {t('kiosk.consentAccept')}
+                  </button>
+                </div>
+              </div>
+            )
+          ) : patientSubView === 'dashboard' ? (
             <PatientDashboard
               encounterQueue={encounterQueue}
               currentVitals={currentVitals}

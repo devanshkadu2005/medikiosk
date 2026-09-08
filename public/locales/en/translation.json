@@ -181,6 +181,13 @@
     "aiSave": "Save answer & continue",
     "aiGenerating": "Generating the next clinical question...",
     "aiUnavailable": "Local AI is unavailable. Continuing with the decision tree.",
-    "aiComplete": "Follow-up intake is complete."
+    "aiComplete": "Follow-up intake is complete.",
+    "langPickerTitle": "Choose Your Language",
+    "langPickerHint": "Tap your preferred language to continue",
+    "consentTitle": "Before We Begin",
+    "consentBody": "This kiosk will listen to your voice, ask about your health, and may scan your documents to help the doctor. Your information is kept private and is only shared with your doctor. You can stop at any time.",
+    "consentReadAloud": "🔊 Listen to this",
+    "consentAccept": "I Agree, Continue",
+    "consentDecline": "Not Now"
   }
 }

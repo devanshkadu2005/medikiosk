@@ -11,10 +11,12 @@ import VisualBodyMap from './VisualBodyMap';
 import VisualPainScale from './VisualPainScale';
 import VisualVitalsGauges from './VisualVitalsGauges';
 import VisualDocumentScanner from './VisualDocumentScanner';
+import AbhaConsentModal from './AbhaConsentModal';
 import ClinicalDecisionTreeWizard from './ClinicalDecisionTreeWizard';
 import AIQuestionPanel from './AIQuestionPanel';
 import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
+import { speak } from '../services/speech';
 import { useTranslation } from 'react-i18next';
 
 // Per-track visit-type categories — single source of truth for both the primary
@@ -93,9 +95,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     phone: '',
     age: '',
     gender: 'Male',
-    aadhaar: '',
-    preferred_language: language || 'en'
+    aadhaar: ''
   });
+  // Gates account creation behind AbhaConsentModal (Module D: explicit,
+  // granular Aadhaar/ABHA consent) rather than creating the account directly.
+  const [showSignupConsent, setShowSignupConsent] = useState(false);
 
   // Clinical Intake Mode: 'allopathy' | 'ayush' — locked in by App.jsx from the
   // URL track (or the logged-in patient's own account) before this component
@@ -235,13 +239,23 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   };
 
   // Handle New Patient Sign Up
+  // Spec Module D requires explicit, granular consent for Aadhaar-based ABHA
+  // creation specifically (distinct from the general kiosk-usage consent
+  // already granted in App.jsx's onboarding gate). AbhaConsentModal already
+  // existed for exactly this but was never rendered anywhere — this wires it
+  // in rather than building a second one. Submitting the form now opens the
+  // modal instead of creating the account directly; the account is only
+  // created from the modal's onAccept, after consent is actually recorded.
   const handleSignUpSubmit = (e) => {
     e.preventDefault();
     if (!signUpForm.full_name || !signUpForm.phone) {
       alert('Please fill in your Full Name and Mobile Number.');
       return;
     }
+    setShowSignupConsent(true);
+  };
 
+  const handleSignupConsentAccept = (consentRecord) => {
     const newAbhaId = patientStore.generateAbhaId();
 
     const registeredPatient = {
@@ -251,13 +265,15 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       age: parseInt(signUpForm.age, 10) || 30,
       gender: signUpForm.gender,
       phone: signUpForm.phone,
-      preferred_language: signUpForm.preferred_language || language,
+      preferred_language: language,
       aadhaar_last4: signUpForm.aadhaar.slice(-4) || '9999',
-      role: 'Patient'
+      role: 'Patient',
+      consent: consentRecord
     };
 
     patientStore.savePatient(registeredPatient);
     setPatient(registeredPatient);
+    setShowSignupConsent(false);
     alert(`🎉 Account Created & ABHA Health Card Generated!\n\nYour ABHA ID: ${newAbhaId}\nName: ${registeredPatient.full_name}\nMobile Number: ${registeredPatient.phone}\n\nYou can use this ABHA ID or Mobile Number to log in again anytime!`);
     setAuthTab('login');
     setStep(2);
@@ -321,12 +337,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
   const speakPrompt = (text) => {
     setAiSpeechPrompt(text);
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.95;
-      window.speechSynthesis.speak(utterance);
-    }
+    speak(text, language);
   };
 
   // ─── Chief Complaint Submission Handler ───────────────────────────────────
@@ -634,22 +645,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   />
                 </div>
 
-                <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Preferred Kiosk Language</label>
-                  <select
-                    value={signUpForm.preferred_language}
-                    onChange={e => setSignUpForm({ ...signUpForm, preferred_language: e.target.value })}
-                    className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
-                  >
-                    <option value="en">English</option>
-                    <option value="hi">हिंदी (Hindi)</option>
-                    <option value="ta">தமிழ் (Tamil)</option>
-                    <option value="te">తెలుగు (Telugu)</option>
-                    <option value="mr">मराठी (Marathi)</option>
-                    <option value="bn">বাংলা (Bengali)</option>
-                  </select>
-                </div>
               </div>
+              {/* Preferred-language dropdown removed: language is now chosen
+                  once, upfront, before the patient ever reaches this form
+                  (App.jsx onboarding gate, spec Step 1). Re-asking it here
+                  buried in a form field was the exact pattern being replaced. */}
 
               <div className="flex justify-end pt-2">
                 <button
@@ -661,6 +661,13 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               </div>
             </form>
           )}
+
+          <AbhaConsentModal
+            isOpen={showSignupConsent}
+            onClose={() => setShowSignupConsent(false)}
+            onAccept={handleSignupConsentAccept}
+            aadhaarNumber={signUpForm.aadhaar}
+          />
 
           {authTab === 'login' && (
             <div className="flex justify-end pt-4 border-t border-[#F7F4E1]">
