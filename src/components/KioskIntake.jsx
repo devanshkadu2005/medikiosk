@@ -118,6 +118,15 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     return PAIN_KEYWORDS.some(kw => lower.includes(kw));
   };
 
+  // Step 2 is split into sub-screens so a mobile/kiosk viewport never has to
+  // scroll through the whole intake at once (measured at 5.9 screens / 50
+  // buttons on one screen before this). Each sub-screen wraps EXISTING blocks
+  // unchanged — this only changes which ones are visible at a time, and adds
+  // a Back/Continue footer per sub-screen reusing the same button styles the
+  // step-level footer already used. 'complaint' is the only one reachable
+  // before chiefComplaintSubmitted is true.
+  const [subStep, setSubStep] = useState('complaint'); // 'complaint' | 'category' | 'followup' | 'details'
+
   // Intake Questionnaire State — starts truly empty; no pre-filled defaults
   // that would cause triage to fire before the patient has answered anything.
   const [selectedCategory, setSelectedCategory] = useState('routine_checkup');
@@ -310,6 +319,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     if (!trimmed) return; // do not proceed on empty input
     setChiefComplaint(trimmed);
     setChiefComplaintSubmitted(true);
+    setSubStep('category'); // advance to the next sub-screen
     setAiAnswers({});
     setAiFallback(false);
     setAiIntakeComplete(false);
@@ -637,6 +647,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               <button
                 onClick={() => {
                   setStep(2);
+                  setSubStep('complaint'); // fresh entry into step 2 always starts here
                   setChiefComplaintSubmitted(false);
                   setChiefComplaintInput('');
                   setChiefComplaint('');
@@ -655,7 +666,9 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       {/* STEP 2: MULTIMODAL VOICE & TOUCH INTAKE WITH CATEGORY SELECTOR */}
       {step === 2 && (
         <div className="space-y-6">
-          {/* AI Voice Assistant Bar */}
+          {/* AI Voice Assistant Bar — persists across every sub-screen below,
+              since voice capture/category-switching stays useful throughout,
+              not just during the chief-complaint question. */}
           <div className="bg-gradient-to-r from-[#FFFFFF] via-[#FFFFFF] to-[#FFFDF1] border border-[#F7F4E1] rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1 min-w-[280px]">
               <button
@@ -691,11 +704,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             </button>
           </div>
 
-          {/* ── FIXED Q1: Chief Complaint Card ──────────────────────────────────
-              This is ALWAYS the first interaction in every intake session,
-              regardless of track (Allopathic or AYUSH). The category selector,
-              body map, and all downstream logic are hidden until this is answered.
-          */}
+          {/* ═══ SUB-SCREEN 1 of 4: CHIEF COMPLAINT ═══════════════════════════
+              Always the first interaction, regardless of track. Hidden once the
+              patient moves on to keep later sub-screens short — "← Edit my
+              answer" and the footer's Back button both return here. */}
+          {subStep === 'complaint' && (
           <div className={`bg-[#FFFFFF] border-2 rounded-2xl p-6 shadow-xl space-y-4 ${
             chiefComplaintSubmitted ? 'border-[#59C749]/40' : 'border-[#4EBD3E]'
           }`}>
@@ -776,7 +789,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   )}
                 </div>
                 <button
-                  onClick={() => { setChiefComplaintSubmitted(false); setChiefComplaintInput(chiefComplaint); }}
+                  onClick={() => { setChiefComplaintSubmitted(false); setSubStep('complaint'); setChiefComplaintInput(chiefComplaint); }}
                   className="text-xs text-[#245229] hover:underline font-semibold"
                 >
                   ← Edit my answer
@@ -784,9 +797,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               </div>
             )}
           </div>
+          )}
 
-          {/* ── All downstream UI is gated behind chiefComplaintSubmitted ──────── */}
-          {chiefComplaintSubmitted && (
+          {/* ═══ SUB-SCREEN 2 of 4: VISIT TYPE + BODY MAP ═══════════════════ */}
+          {subStep === 'category' && (
             <>
           {/* CATEGORY SELECTOR CARDS — track-aware, single source of truth
               defined above (AYURVEDA_CATEGORIES / ALLOPATHY_CATEGORIES). No
@@ -819,7 +833,6 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             </div>
           </div>
 
-
           {/* Body Map — shown ONLY when chief_complaint contains pain keywords.
               Guard: complaintHasPain(chiefComplaint) must be true.
               Never shown for non-pain complaints (e.g. fever, fatigue, rash). */}
@@ -833,7 +846,12 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           />
             </>
           )}
+            </>
+          )}
 
+          {/* ═══ SUB-SCREEN 3 of 4: AI / DECISION-TREE FOLLOW-UP ════════════ */}
+          {subStep === 'followup' && (
+            <>
           {/* 2. AI questioning starts at question 5; deterministic tree remains fallback. */}
           {chiefComplaintSubmitted && !aiFallback && !aiIntakeComplete && (
             <AIQuestionPanel
@@ -885,10 +903,16 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               />
             </>
           )}
+            </>
+          )}
 
-          {/* Vitals Telemetry Gauges with Live Triage Risk Score */}
-          <VisualVitalsGauges vitals={currentVitals} answers={answers} activeSource="Peripheral Sensors" />
-
+          {/* ═══ SUB-SCREEN 4 of 4: PAIN SCALE + SYMPTOM DETAILS ════════════
+              Vitals gauges used to render unconditionally right here on every
+              sub-screen's worth of scroll; moved to the Step 4 review instead —
+              it's passive telemetry the patient already saw captured live via
+              the header/hardware modal, not something answered here. */}
+          {subStep === 'details' && (
+            <>
           {/* Wong-Baker Pain Scale */}
           <VisualPainScale
             value={answers.severity}
@@ -1063,28 +1087,83 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               </>
             )}
           </div>
-
-          </>
+            </>
           )}
 
+          {/* Per-sub-screen footer — Back always available; the final
+              sub-screen's "Continue" is the original step-level button that
+              used to sit here unconditionally (same disabled-until-submitted
+              guard, now provably redundant since 'details' is unreachable
+              without chiefComplaintSubmitted, kept anyway as a cheap guard). */}
           <div className="flex justify-between items-center pt-2">
-            <button
-              onClick={() => setStep(1)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" /> Back to Auth
-            </button>
-            <button
-              onClick={() => setStep(3)}
-              disabled={!chiefComplaintSubmitted}
-              className={`flex items-center gap-2 px-6 py-3 font-bold rounded-xl shadow-lg transition-all ${
-                chiefComplaintSubmitted
-                  ? 'bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618]'
-                  : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
-              }`}
-            >
-              Proceed to Document Scanner <ChevronRight className="w-5 h-5" />
-            </button>
+            {subStep === 'complaint' ? (
+              <>
+                <button
+                  onClick={() => setStep(1)}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back to Auth
+                </button>
+                {chiefComplaintSubmitted && (
+                  <button
+                    onClick={() => setSubStep('category')}
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
+                  >
+                    Continue <ChevronRight className="w-5 h-5" />
+                  </button>
+                )}
+              </>
+            ) : subStep === 'category' ? (
+              <>
+                <button
+                  onClick={() => setSubStep('complaint')}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  onClick={() => setSubStep('followup')}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
+                >
+                  Continue <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            ) : subStep === 'followup' ? (
+              <>
+                <button
+                  onClick={() => setSubStep('category')}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  onClick={() => setSubStep('details')}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
+                >
+                  Continue <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => setSubStep('followup')}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back
+                </button>
+                <button
+                  onClick={() => setStep(3)}
+                  disabled={!chiefComplaintSubmitted}
+                  className={`flex items-center gap-2 px-6 py-3 font-bold rounded-xl shadow-lg transition-all ${
+                    chiefComplaintSubmitted
+                      ? 'bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618]'
+                      : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
+                  }`}
+                >
+                  Proceed to Document Scanner <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1123,6 +1202,12 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             </h3>
             <p className="text-xs text-[#4E6552]">Review your structured clinical intake summary before submitting to the OPD Doctor screen.</p>
           </div>
+
+          {/* Moved here from Step 2 (Phase 3): passive telemetry the patient
+              never answers, so it belongs on the review screen where the
+              doctor-facing summary lives, not stacked into the questionnaire
+              scroll. Same component, same props, just a new home. */}
+          <VisualVitalsGauges vitals={currentVitals} answers={answers} activeSource="Peripheral Sensors" />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-3">
