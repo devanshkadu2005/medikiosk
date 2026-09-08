@@ -9,22 +9,35 @@ export default function PatientDashboard({
   onDescribeIllness,
   onOcrDetection,
   currentVitals,
-  language = 'hi'
+  language = 'hi',
+  currentUser
 }) {
   const [selectedEncounter, setSelectedEncounter] = useState(encounterQueue[0] || null);
 
-  // The decision-tree modal used to live here. It now runs inside KioskIntake, behind
-  // the AI question flow (which falls back to the same tree when Ollama is
-  // unavailable), so this dashboard just launches intake via onDescribeIllness.
+  // Mayank's branch forked before Palak's refactor and kept the OLD pattern: an
+  // inline decision-tree modal rendered directly here, with its own "Describe
+  // Illness" toggle. That refactor already moved the tree behind onDescribeIllness
+  // into KioskIntake, where it now sits as the AI-question flow's fallback — so his
+  // showTreeModal/handleCompleteTreeAssessment block is a second, competing entry
+  // point to the same feature, not additional functionality. Dropped here.
+  //
+  // What IS real, missing functionality from his side: the AYUSH-vs-allopathy
+  // category tab labels (Jwara, Annavaha Srotas, Pranavaha Srotas, ...) for
+  // selecting which tree to run. The current fallback tree in KioskIntake has no
+  // category switcher at all — ported his label set there instead of here.
+
+  // Care Mode State (AYUSH vs Allopathy) — used for AYUSH-aware PHR record text below.
+  const [careMode, setCareMode] = useState(currentUser?.careMode || 'ayush');
 
   // Default demo patient profile if queue is empty
-  const patientProfile = selectedEncounter?.patient || {
-    full_name: 'Rajesh Verma',
-    abha_id: '91-8840-2910-4491',
-    age: 52,
-    gender: 'Male',
-    phone: '+91 98765 43210',
-    blood_group: 'O+'
+  const patientProfile = {
+    full_name: currentUser?.name || currentUser?.full_name || selectedEncounter?.patient?.full_name || 'Rajesh Verma',
+    abha_id: currentUser?.abha_id || selectedEncounter?.patient?.abha_id || '91-8840-2910-4491',
+    age: currentUser?.age || selectedEncounter?.patient?.age || 52,
+    gender: currentUser?.gender || selectedEncounter?.patient?.gender || 'Male',
+    phone: currentUser?.phone || selectedEncounter?.patient?.phone || '+91 98765 43210',
+    blood_group: currentUser?.blood_group || selectedEncounter?.patient?.blood_group || 'O+',
+    careMode
   };
 
   const patientEncounters = encounterQueue.filter(
@@ -35,10 +48,47 @@ export default function PatientDashboard({
 
   const downloadPatientRecord = (enc) => {
     if (!enc) return;
+    const isAyush = enc.careMode === 'ayush' || careMode === 'ayush';
     const pastHistoryStr = (enc.scannedDoc?.pastMedicalHistory || enc.scannedDoc?.diagnoses || []).join(', ') || 'No past chronic condition documented';
     const medsStr = (enc.scannedDoc?.medications || []).map(m => `${m.name} ${m.dosage}`).join(', ') || 'None';
 
-    const recordText = `=====================================================
+    const recordText = isAyush ? `=====================================================
+ALL INDIA INSTITUTE OF AYURVEDA (AIIA) - AYUSH PHR RECORD
+-----------------------------------------------------
+PATIENT IDENTIFICATION:
+Full Name: ${enc.patient?.full_name || patientProfile.full_name}
+ABHA ID: ${enc.patient?.abha_id || patientProfile.abha_id}
+Age/Gender: ${enc.patient?.age || patientProfile.age} Yrs / ${enc.patient?.gender || patientProfile.gender}
+Treatment System: 🌿 AYUSH Ayurvedic OPD
+
+5-STEP AYURVEDIC DIAGNOSTIC & TREATMENT PROTOCOL:
+-----------------------------------------------------
+Step 1 [Prakriti Pariksha]: Tridosha Body Constitution Assessment
+Step 2 [Agni & Koshtha]: Digestive Fire & Bowel Elimination Evaluation
+Step 3 [Nadi & Vikriti]: Pulse Examination & Dhatu/Srotas Pathology
+Step 4 [Ahara-Vihara]: Sattvic Diet, Sleep Cycle & Dinacharya Routine
+Step 5 [Chikitsa & Panchakarma]: Deepana-Pachana, Shamana & Shodhana Plan
+
+AYURVEDIC ENCOUNTER SUMMARY:
+Encounter ID: ${enc.id}
+Visit Date/Time: ${enc.timestamp || new Date().toLocaleString()}
+Visit Category: ${enc.symptomCategory || 'AYUSH Wellness & Chikitsa'}
+Assigned Physician: Vaidya Suresh Sharma, BAMS, MD (Ayurveda)
+
+NADI & TELEMETRY PARAMETERS:
+Nadi Spandana (Pulse): ${enc.vitals?.heart_rate_bpm || currentVitals.heart_rate_bpm} BPM (Vata-Pitta Sarpa Gati)
+Prana Vayu (SpO2): ${enc.vitals?.spo2_percent || currentVitals.spo2_percent}%
+Deha Tapamana (Temp): ${enc.vitals?.temperature_c || currentVitals.temperature_c}°C
+
+AYURVEDIC DIAGNOSES & HERBAL FORMULATIONS:
+Diagnoses: ${pastHistoryStr}
+Prescribed Formulations: ${medsStr}
+
+VAIDYA CONSULTATION & PATHYA-APATHYA ADVICE:
+${enc.doctor_notes || 'Patient evaluated following 5-Step AYUSH Protocol. Prescribed Deepana-Pachana, Shamana herbal formulations & Sattvic Ahara.'}
+
+Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY VAIDYA DOCTOR' : 'IN AYUSH OPD QUEUE'}
+=====================================================` : `=====================================================
 AIIA GOVERNMENT HOSPITAL - PATIENT PERSONAL HEALTH RECORD (PHR)
 -----------------------------------------------------
 PATIENT IDENTIFICATION:
@@ -95,6 +145,26 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
             <p className="text-xs text-slate-400 font-mono mt-0.5">
               ABHA ID: {patientProfile.abha_id} • {patientProfile.gender}, {patientProfile.age} Yrs • Phone: {patientProfile.phone}
             </p>
+            {/* Dynamic Treatment System Indicator Badge & Switcher */}
+            <div className="mt-2 flex items-center gap-2">
+              <span className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow ${
+                careMode === 'ayush'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+              }`}>
+                {careMode === 'ayush' ? '🌿 AYUSH Ayurvedic OPD Mode' : '🩺 Allopathic OPD Mode'}
+              </span>
+              <button
+                onClick={() => {
+                  const nextMode = careMode === 'ayush' ? 'allopathy' : 'ayush';
+                  setCareMode(nextMode);
+                  if (nextMode === 'ayush') setTreeCategory('ayush_wellness');
+                }}
+                className="text-[11px] font-bold text-slate-400 hover:text-teal-300 underline underline-offset-2 cursor-pointer transition-colors"
+              >
+                Switch to {careMode === 'ayush' ? '🩺 Allopathy' : '🌿 AYUSH'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -120,13 +190,19 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
         {/* Left Column: My ABHA Digital Health Card & Vitals History (4 Cols) */}
         <div className="lg:col-span-4 space-y-6">
           {/* ABHA Digital Health Card */}
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border border-teal-500/30 shadow-xl space-y-4">
+          <div className={`p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border shadow-xl space-y-4 ${
+            careMode === 'ayush' ? 'border-emerald-500/30' : 'border-teal-500/30'
+          }`}>
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <span className="text-xs font-extrabold text-teal-400 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" /> Ayushman Bharat Health Card
+              <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 ${
+                careMode === 'ayush' ? 'text-emerald-400' : 'text-teal-400'
+              }`}>
+                <ShieldCheck className="w-4 h-4" /> {careMode === 'ayush' ? 'AYUSH Health Card (AIIA)' : 'Ayushman Bharat Health Card'}
               </span>
-              <span className="px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 font-mono text-[10px] font-bold">
-                ABDM PHR
+              <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                careMode === 'ayush' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-teal-500/10 text-teal-300'
+              }`}>
+                {careMode === 'ayush' ? 'AYUSH PHR' : 'ABDM PHR'}
               </span>
             </div>
 
@@ -137,36 +213,44 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">ABHA Number:</span>
-                <span className="text-teal-300 font-bold">{patientProfile.abha_id}</span>
+                <span className={careMode === 'ayush' ? 'text-emerald-300 font-bold' : 'text-teal-300 font-bold'}>{patientProfile.abha_id}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Age / Gender:</span>
                 <span className="text-slate-200">{patientProfile.age} Yrs / {patientProfile.gender}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Blood Group:</span>
-                <span className="text-rose-400 font-bold">{patientProfile.blood_group}</span>
-              </div>
+              {careMode === 'ayush' ? (
+                <div className="flex justify-between border-t border-slate-800/80 pt-2">
+                  <span className="text-slate-500">Prakriti / Tridosha:</span>
+                  <span className="text-emerald-400 font-bold">Vata-Pitta Pradhana</span>
+                </div>
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Blood Group:</span>
+                  <span className="text-rose-400 font-bold">{patientProfile.blood_group}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Current Live Vitals Telemetry */}
+          {/* Current Live Vitals / Nadi Telemetry */}
           <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Activity className="w-4 h-4 text-cyan-400" /> Current Kiosk Sensor Vitals
+              <Activity className={`w-4 h-4 ${careMode === 'ayush' ? 'text-emerald-400' : 'text-cyan-400'}`} />
+              {careMode === 'ayush' ? '🌿 Nadi Pariksha & Sensor Telemetry' : 'Current Kiosk Sensor Vitals'}
             </h3>
             <div className="grid grid-cols-3 gap-2.5 font-mono text-center text-xs">
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">Temp</span>
+                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Tapamana' : 'Temp'}</span>
                 <span className="font-bold text-amber-400 text-sm">{currentVitals.temperature_c}°C</span>
               </div>
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">SpO2</span>
+                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Prana Vayu' : 'SpO2'}</span>
                 <span className="font-bold text-cyan-400 text-sm">{currentVitals.spo2_percent}%</span>
               </div>
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">Heart Rate</span>
-                <span className="font-bold text-rose-400 text-sm">{currentVitals.heart_rate_bpm} BPM</span>
+                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Nadi Spandana' : 'Heart Rate'}</span>
+                <span className="font-bold text-emerald-400 text-sm">{currentVitals.heart_rate_bpm} BPM</span>
               </div>
             </div>
           </div>
