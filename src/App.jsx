@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
+import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import PatientDashboard from './components/PatientDashboard';
 import KioskIntake from './components/KioskIntake';
@@ -8,10 +9,28 @@ import AdminDashboard from './components/AdminDashboard';
 import HardwareSimulator from './components/HardwareSimulator';
 import { hardwareAdapter } from './services/hardwareAdapter';
 
+// URL Path to Role Resolver
+const getRoleFromPath = (path) => {
+  const p = (path || '').toLowerCase().replace(/\/+$/, '') || '/';
+  if (p === '/doctor' || p === '/opd') return 'doctor';
+  if (p === '/patient' || p === '/kiosk') return 'patient';
+  if (p === '/admin') return 'admin';
+  if (p === '/login') return 'login';
+  return 'landing'; // Default root '/'
+};
+
 export default function App() {
-  const [activeRole, setActiveRole] = useState('login'); // First page default is 'login'!
-  const [patientSubView, setPatientSubView] = useState('dashboard'); // 'dashboard' | 'kiosk'
-  const [kioskInitialStep, setKioskInitialStep] = useState(2); // 2 = Describe Illness, 3 = OCR Detection
+  // Rohan's URL-driven initial role is the whole point of merging his routing —
+  // a fresh load of /doctor must render the doctor portal directly, not always land
+  // on login. Kept his patientSubView/kioskInitialStep pairing for the same reason.
+  const initialRole = getRoleFromPath(window.location.pathname);
+  const [activeRole, setActiveRole] = useState(initialRole);
+  const [patientSubView, setPatientSubView] = useState(initialRole === 'patient' ? 'kiosk' : 'dashboard');
+  const [kioskInitialStep, setKioskInitialStep] = useState(1);
+  // currentUser default shape is ours: KioskIntake, PatientDashboard and Header all
+  // read currentUser?.abha_id / age / gender / phone / blood_group before a real
+  // login overwrites this object. Rohan's minimal {name, role} would leave those
+  // undefined for anything that renders before handleLogin runs.
   const [currentUser, setCurrentUser] = useState({
     name: 'Rajesh Verma',
     full_name: 'Rajesh Verma',
@@ -24,6 +43,32 @@ export default function App() {
   });
   const [language, setLanguage] = useState('en');
   const [isHardwareModalOpen, setIsHardwareModalOpen] = useState(false);
+
+  // URL Navigation helper
+  const navigateTo = (path, targetRole = null) => {
+    const role = targetRole || getRoleFromPath(path);
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setActiveRole(role);
+    if (role === 'patient') {
+      setPatientSubView('kiosk');
+      setKioskInitialStep(1);
+    }
+  };
+
+  // Synchronize browser forward/back buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const role = getRoleFromPath(window.location.pathname);
+      setActiveRole(role);
+      if (role === 'patient') {
+        setPatientSubView('kiosk');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Doctor Availability & OPD Session State
   const [isDoctorAvailable, setIsDoctorAvailable] = useState(true);
@@ -104,9 +149,22 @@ export default function App() {
 
   const handleLogin = (role, userDetails) => {
     setCurrentUser(userDetails);
-    setActiveRole(role);
-    if (role === 'patient') setPatientSubView('dashboard');
-    if (role === 'doctor' || role === 'admin') loadEncounterQueue();
+    // Rohan's navigateTo() updates the URL (pushState) as well as activeRole, which
+    // setActiveRole alone did not — needed for the address bar and back/forward to
+    // stay correct. His version dropped loadEncounterQueue() for doctor/admin,
+    // though: the queue was only fetched once at app mount, so a doctor logging in
+    // later would see whatever that first fetch returned (likely empty in a fresh
+    // session) instead of the current live queue. Kept the refresh.
+    if (role === 'patient') {
+      navigateTo('/patient', 'patient');
+      setPatientSubView('dashboard');
+    } else if (role === 'doctor') {
+      navigateTo('/doctor', 'doctor');
+      loadEncounterQueue();
+    } else {
+      navigateTo('/admin', 'admin');
+      loadEncounterQueue();
+    }
   };
 
   const handleEncounterSubmit = (newEncounter) => {
@@ -132,30 +190,45 @@ export default function App() {
     setPatientSubView('dashboard');
     // Keep the patient portal open; the same record is immediately available
     // to doctor/admin views through shared state and the backend queue.
+    //
+    // Rohan's branch instead navigated the browser straight to /doctor here — fine
+    // as a demo shortcut so he could see the encounter land without switching
+    // windows himself, but wrong for real use: this fires from the PATIENT's own
+    // session on submit, and would drop an unauthenticated patient onto the
+    // clinical staff's queue screen. Not taken.
     loadEncounterQueue();
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-teal-500 selection:text-slate-950 flex flex-col">
-      {/* Header Navigation */}
-      <Header
-        activeRole={activeRole}
-        setActiveRole={setActiveRole}
-        currentUser={currentUser}
-        language={language}
-        setLanguage={setLanguage}
-        connectionState={connectionState}
-        activeSource={activeSource}
-        currentVitals={currentVitals}
-        openHardwareModal={() => setIsHardwareModalOpen(true)}
-        onOpenLogin={() => setActiveRole('login')}
-      />
+    <>
+      {activeRole === 'landing' ? (
+        <LandingPage
+          onLaunchKiosk={() => navigateTo('/patient', 'patient')}
+          onLaunchDoctor={() => navigateTo('/doctor', 'doctor')}
+          onLaunchLogin={() => navigateTo('/login', 'login')}
+        />
+      ) : (
+        <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-teal-500 selection:text-slate-950 flex flex-col">
+          {/* Header Navigation */}
+          <Header
+            activeRole={activeRole}
+            setActiveRole={setActiveRole}
+            currentUser={currentUser}
+            language={language}
+            setLanguage={setLanguage}
+            connectionState={connectionState}
+            activeSource={activeSource}
+            currentVitals={currentVitals}
+            openHardwareModal={() => setIsHardwareModalOpen(true)}
+            onOpenLogin={() => navigateTo('/login', 'login')}
+            onNavigate={navigateTo}
+          />
 
-      {/* Main Content Router View */}
-      <main className="flex-1 pb-12 pt-4">
-        {activeRole === 'login' ? (
-          <LoginPage onLogin={handleLogin} language={language} />
-        ) : activeRole === 'patient' ? (
+          {/* Main Content Router View */}
+          <main className="flex-1 pb-12 pt-4">
+            {activeRole === 'login' ? (
+              <LoginPage onLogin={handleLogin} language={language} />
+            ) : activeRole === 'patient' ? (
           patientSubView === 'dashboard' ? (
             <PatientDashboard
               encounterQueue={encounterQueue}
@@ -226,5 +299,7 @@ export default function App() {
         currentVitals={currentVitals}
       />
     </div>
+    )}
+  </>
   );
 }
