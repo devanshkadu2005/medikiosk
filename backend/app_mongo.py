@@ -104,6 +104,13 @@ def gemini_read_document(image_bytes, mime_type="image/jpeg"):
 
 from models_mongo import create_patient_document, create_encounter_document, create_vitals_telemetry_document
 from ocr_parser import parse_medical_text
+# Module D (Consent, Privacy & ABDM Integration): abdm_service.py was fully
+# built (dual-mode — real NHA Gateway when credentials are set, high-fidelity
+# simulator otherwise) but only ever imported by app.py, the SQLite/SQLAlchemy
+# backend that isn't the one this project actually runs (package.json's
+# dev:backend script points at this file). It sat disconnected from every
+# request the app actually serves. Wired in below.
+from abdm_service import abdm_client
 
 app = Flask(__name__)
 CORS(app)
@@ -260,6 +267,115 @@ def mongo_patients():
         patients = fallback_db["patients"]
 
     return jsonify(serialize_mongo(patients)), 200
+
+# --- 3B. ABDM ABHA V3 SERVICES (Module D) ---
+# Ported from app.py verbatim except where noted — abdm_client's own methods
+# are untouched; only the ONE route that persists a patient record
+# (enroll/verify-otp) is adapted from app.py's SQLAlchemy/SQLite call to this
+# file's actual Mongo-or-fallback pattern, matching /api/mongo/patients above.
+
+@app.route('/api/abdm/enroll/request-otp', methods=['POST'])
+def abdm_enroll_request_otp():
+    """Section 3.0 Step 1: Generate Aadhaar OTP for ABHA creation."""
+    data = request.get_json(silent=True) or {}
+    aadhaar_number = data.get("aadhaar", "")
+    result = abdm_client.request_aadhaar_enroll_otp(aadhaar_number)
+    return jsonify(result), 200 if result.get("success") else 400
+
+@app.route('/api/abdm/enroll/verify-otp', methods=['POST'])
+def abdm_enroll_verify_otp():
+    """Section 3.0 Step 3: Enrol ABHA via Aadhaar OTP with mandatory v1.4 consent."""
+    data = request.get_json(silent=True) or {}
+    txn_id = data.get("txnId", "")
+    otp = data.get("otp", "")
+    mobile = data.get("mobile", "")
+    consent = data.get("consent", {})
+    full_name = data.get("full_name", "")
+
+    result = abdm_client.enrol_by_aadhaar(
+        txn_id=txn_id, otp=otp, mobile=mobile, consent=consent, full_name=full_name
+    )
+
+    if result.get("success"):
+        profile = result.get("ABHAProfile", {})
+        doc = create_patient_document(
+            profile.get("ABHANumber"),
+            profile.get("name", full_name or "New Patient"),
+            30,  # ABHA profile doesn't return age; unknown until the patient states it
+            profile.get("gender", "M"),
+            profile.get("mobile", mobile),
+            "en",
+        )
+        doc.update({
+            "abha_number": profile.get("ABHANumber"),
+            "phr_address": (profile.get("phrAddress") or [None])[0],
+            "profile_photo": profile.get("photo"),
+            "kyc_verified": True,
+            "address_details": {
+                "address": profile.get("address"),
+                "stateName": profile.get("stateName"),
+                "districtName": profile.get("districtName"),
+                "pinCode": profile.get("pinCode"),
+            },
+            "consent_record": consent,
+        })
+        if IS_MONGO_ONLINE:
+            existing = db.patients.find_one({"abha_id": doc["abha_id"]})
+            if not existing:
+                res = db.patients.insert_one(doc)
+                doc["_id"] = str(res.inserted_id)
+            else:
+                doc["_id"] = str(existing["_id"])
+        else:
+            existing = next((p for p in fallback_db["patients"] if p.get("abha_id") == doc["abha_id"]), None)
+            if not existing:
+                doc["_id"] = f"mongo-pat-{len(fallback_db['patients']) + 1}"
+                fallback_db["patients"].append(doc)
+        return jsonify(result), 200
+    return jsonify(result), 400
+
+@app.route('/api/abdm/enroll/suggestions', methods=['GET'])
+def abdm_address_suggestions():
+    """Section 3.0 Step 6a: Get suggested custom ABHA addresses."""
+    txn_id = request.args.get("txnId", "")
+    name = request.args.get("name", "Rajesh Verma")
+    result = abdm_client.get_address_suggestions(txn_id, name)
+    return jsonify(result), 200
+
+@app.route('/api/abdm/enroll/create-address', methods=['POST'])
+def abdm_create_custom_address():
+    """Section 3.0 Step 6b: Link custom preferred ABHA address."""
+    data = request.get_json(silent=True) or {}
+    txn_id = data.get("txnId", "")
+    abha_address = data.get("abhaAddress", "")
+    result = abdm_client.create_custom_abha_address(txn_id, abha_address)
+    return jsonify(result), 200
+
+@app.route('/api/abdm/login/request-otp', methods=['POST'])
+def abdm_login_request_otp():
+    """Section 6.3 Step 1: Generate Login OTP via Mobile/ABHA."""
+    data = request.get_json(silent=True) or {}
+    identifier = data.get("identifier", "")
+    login_hint = data.get("loginHint", "mobile")
+    result = abdm_client.request_login_otp(identifier, login_hint)
+    return jsonify(result), 200 if result.get("success") else 400
+
+@app.route('/api/abdm/login/verify-otp', methods=['POST'])
+def abdm_login_verify_otp():
+    """Section 6.3 Step 2: Verify Login OTP and fetch ABHA accounts."""
+    data = request.get_json(silent=True) or {}
+    txn_id = data.get("txnId", "")
+    otp = data.get("otp", "")
+    consent = data.get("consent", {"code": "abha-enrollment", "version": "1.4"})
+    result = abdm_client.verify_login_otp(txn_id, otp, consent)
+    return jsonify(result), 200 if result.get("success") else 400
+
+@app.route('/api/abdm/card', methods=['POST'])
+def abdm_generate_card():
+    """Section 9.0 & 10.0: Generate Digital ABHA Health Card payload & QR."""
+    data = request.get_json(silent=True) or {}
+    result = abdm_client.generate_abha_card_data(data)
+    return jsonify(result), 200
 
 # --- 4. MONGODB ENCOUNTERS & TRIAGE API ---
 
