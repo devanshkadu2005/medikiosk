@@ -15,6 +15,7 @@ import ClinicalDecisionTreeWizard from './ClinicalDecisionTreeWizard';
 import AIQuestionPanel from './AIQuestionPanel';
 import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
+import { useTranslation } from 'react-i18next';
 
 // Per-track visit-type categories — single source of truth for both the primary
 // category grid below (its selection also feeds AIQuestionPanel's `module` prop)
@@ -52,6 +53,7 @@ const CATEGORY_ACCENT_CLASSES = {
 };
 
 export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser, careTrack }) {
+  const { t } = useTranslation();
   const isHindi = language === 'hi';
   // Step State: 1 = Patient Auth / Sign Up, 2 = Multimodal Voice & Touch Intake, 3 = Medical Document OCR, 4 = Review & Submit
   const [step, setStep] = useState(initialStep);
@@ -100,6 +102,23 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   // ever mounts, so it's a plain derived const, not editable state: there is no
   // in-form toggle any more, the track was decided by which kiosk URL got hit.
   const careMode = careTrack || currentUser?.careMode || 'ayush';
+
+  // The document OCR scanner (step 3) is an Allopathy-only station: an Ayurveda
+  // OPD intake is built from the Dashavidha Pariksha, not from scanning a
+  // printed allopathic prescription. Ayurveda therefore runs 1 -> 2 -> 4 and the
+  // step numbering/progress dots renumber accordingly, rather than showing the
+  // patient a permanently skipped "Step 3".
+  const usesDocumentScanner = careMode !== 'ayush';
+  const STEP_SEQUENCE = usesDocumentScanner ? [1, 2, 3, 4] : [1, 2, 4];
+  const stepAfterIntake = usesDocumentScanner ? 3 : 4;
+
+  // Backstop for the one path that can still aim at step 3 directly: the
+  // "OCR Detection" shortcut on the patient dashboard mounts this component with
+  // initialStep=3. Guarding only the Continue buttons would leave that shortcut
+  // dropping an Ayurveda patient onto the scanner anyway.
+  useEffect(() => {
+    if (!usesDocumentScanner && step === 3) setStep(4);
+  }, [usesDocumentScanner, step]);
 
   // ─── FIXED Q1: Chief Complaint ────────────────────────────────────────────
   // Must be answered before ANY downstream logic (body map, category detection,
@@ -386,23 +405,24 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="w-8 h-8 rounded-full bg-[#59C749]/20 text-[#1F7A3D] font-bold flex items-center justify-center text-sm border border-[#59C749]/30">
-              {step}
+              {STEP_SEQUENCE.indexOf(step) + 1}
             </span>
             <div>
               <h2 className="font-bold text-[#142618] text-sm">
-                {step === 1 && 'Step 1: Patient Registration & Health Account Authentication'}
-                {step === 2 && 'Step 2: Visual Intake & Clinical Questionnaire'}
-                {step === 3 && 'Step 3: Medical Document OCR Scanner'}
-                {step === 4 && 'Step 4: Final Clinical Review & Doctor Queue Routing'}
+                {`${t('kiosk.step')} ${STEP_SEQUENCE.indexOf(step) + 1}: `}
+                {step === 1 && t('kiosk.stepRegistration')}
+                {step === 2 && t('kiosk.stepIntake')}
+                {step === 3 && t('kiosk.stepScanner')}
+                {step === 4 && t('kiosk.stepReview')}
               </h2>
               <p className="text-xs text-[#4E6552]">
-                Self-service digital intake kiosk for Primary Health Centers & Hospital OPDs
+                {t('kiosk.subtitle')}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {[1, 2, 3, 4].map(s => (
+            {STEP_SEQUENCE.map(s => (
               <div
                 key={s}
                 className={`h-2 rounded-full transition-all ${
@@ -514,13 +534,13 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                       (or logged-in account) got here, before this screen ever
                       mounted. A locked badge confirms the choice instead of
                       offering one that would just contradict the URL. */}
-                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">Care Specialty</label>
+                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">{t('kiosk.careSpecialty')}</label>
                   <div className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
                     careMode === 'ayush'
                       ? 'bg-[#1F7A3D]/10 border-[#1F7A3D]/40 text-[#1F7A3D]'
                       : 'bg-[#1D6FA5]/10 border-[#1D6FA5]/40 text-[#155A87]'
                   }`}>
-                    {careMode === 'ayush' ? '🌿 Ayurveda OPD' : '🏥 Allopathy (Modern Medicine)'}
+                    {careMode === 'ayush' ? `🌿 ${t('kiosk.ayurvedaOpd')}` : `🏥 ${t('kiosk.allopathyOpd')}`}
                   </div>
                 </div>
 
@@ -683,15 +703,15 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               </button>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-[#142618]">Bhashini Multilingual Voice Capture</span>
-                  {isListening && <span className="text-xs text-[#A62139] font-semibold">• Listening</span>}
+                  <span className="font-bold text-sm text-[#142618]">{t('kiosk.voiceTitle')}</span>
+                  {isListening && <span className="text-xs text-[#A62139] font-semibold">• {t('kiosk.listening')}</span>}
                 </div>
                 <p className="text-xs text-[#4E6552] italic">
                   {voiceTranscript
                     ? `"${voiceTranscript}"`
                     : chiefComplaintSubmitted
-                      ? 'Speak naturally or tap symptom options on screen.'
-                      : 'Speak to describe what is bringing you in today — your words will appear below.'}
+                      ? t('kiosk.voiceHintAfter')
+                      : t('kiosk.voiceHintBefore')}
                 </p>
               </div>
             </div>
@@ -700,7 +720,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               onClick={() => speakPrompt(aiSpeechPrompt)}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] text-xs font-semibold rounded-lg transition-colors"
             >
-              <Volume2 className="w-4 h-4 text-[#245229]" /> Read Prompt Aloud
+              <Volume2 className="w-4 h-4 text-[#245229]" /> {t('kiosk.readAloud')}
             </button>
           </div>
 
@@ -719,19 +739,19 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                     <Stethoscope className="w-4 h-4" />
                   </span>
                   <span className="text-[11px] font-bold font-mono text-[#245229] uppercase tracking-widest">
-                    Fixed Question 1 of 4 — Chief Complaint
+                    {t('kiosk.chiefComplaint')}
                   </span>
                 </div>
                 <h3 className="font-extrabold text-[#142618] text-base">
-                  What is bringing you in today?
+                  {t('kiosk.q1Title')}
                 </h3>
                 <p className="text-xs text-[#4E6552] mt-0.5">
-                  Please describe what is bothering you in your own words. You can speak (tap the mic above) or type below.
+                  {t('kiosk.q1Help')}
                 </p>
               </div>
               {chiefComplaintSubmitted && (
                 <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#59C749]/20 border border-[#59C749]/40 text-[#1F7A3D] text-[10px] font-mono font-bold">
-                  ✓ ANSWERED
+                  ✓ {t('kiosk.answered')}
                 </span>
               )}
             </div>
@@ -744,7 +764,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   value={chiefComplaintInput}
                   onChange={e => setChiefComplaintInput(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmitChiefComplaint(); } }}
-                  placeholder="e.g. My back has been hurting for 3 days... / I have a fever since yesterday... / I feel very tired..."
+                  placeholder={t('kiosk.q1Placeholder')}
                   className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl px-4 py-3 text-sm text-[#142618] placeholder-[#7C8F81] focus:outline-none focus:border-[#4EBD3E] resize-none"
                 />
                 <div className="flex items-center justify-between gap-3">
@@ -762,7 +782,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                         : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
                     }`}
                   >
-                    Confirm My Complaint <ChevronRight className="w-4 h-4" />
+                    {t('kiosk.confirmComplaint')} <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -783,16 +803,16 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                     : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552]'
                 }`}>
                   {complaintHasPain(chiefComplaint) ? (
-                    <><Activity className="w-4 h-4 shrink-0" /> Pain keywords detected — body map location picker is shown below</>
+                    <><Activity className="w-4 h-4 shrink-0" /> {t('kiosk.painDetected')}</>
                   ) : (
-                    <><CheckCircle2 className="w-4 h-4 shrink-0" /> No pain keywords — body map skipped, continuing with follow-up questions</>
+                    <><CheckCircle2 className="w-4 h-4 shrink-0" /> {t('kiosk.noPainDetected')}</>
                   )}
                 </div>
                 <button
                   onClick={() => { setChiefComplaintSubmitted(false); setSubStep('complaint'); setChiefComplaintInput(chiefComplaint); }}
                   className="text-xs text-[#245229] hover:underline font-semibold"
                 >
-                  ← Edit my answer
+                  ← {t('kiosk.editAnswer')}
                 </button>
               </div>
             )}
@@ -807,7 +827,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               longer 4 fixed cards regardless of track. */}
           <div className="bg-[#FFFFFF] border border-[#F7F4E1] rounded-2xl p-5 shadow-xl space-y-3">
             <span className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block border-b border-[#F7F4E1]/80 pb-2">
-              Select Intake Visit Type
+              {t('kiosk.visitType')}
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -852,8 +872,13 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           {/* ═══ SUB-SCREEN 3 of 4: AI / DECISION-TREE FOLLOW-UP ════════════ */}
           {subStep === 'followup' && (
             <>
-          {/* 2. AI questioning starts at question 5; deterministic tree remains fallback. */}
-          {chiefComplaintSubmitted && !aiFallback && !aiIntakeComplete && (
+          {/* AI-led questioning is the primary path; the deterministic decision
+              tree is its fallback and renders only when aiFallback is set (the
+              /api/ai/next-question call failed or Ollama is down).
+              Note !aiIntakeComplete is deliberately NOT a condition here: the
+              panel renders its own "intake complete" confirmation, and
+              unmounting it the moment it finished left this sub-screen blank. */}
+          {chiefComplaintSubmitted && !aiFallback && (
             <AIQuestionPanel
               chiefComplaint={chiefComplaint}
               careMode={careMode}
@@ -1102,14 +1127,14 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   onClick={() => setStep(1)}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back to Auth
+                  <ArrowLeft className="w-4 h-4" /> {t('kiosk.backToAuth')}
                 </button>
                 {chiefComplaintSubmitted && (
                   <button
                     onClick={() => setSubStep('category')}
                     className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
                   >
-                    Continue <ChevronRight className="w-5 h-5" />
+                    {t('kiosk.continue')} <ChevronRight className="w-5 h-5" />
                   </button>
                 )}
               </>
@@ -1119,13 +1144,13 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   onClick={() => setSubStep('complaint')}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('kiosk.back')}
                 </button>
                 <button
                   onClick={() => setSubStep('followup')}
                   className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
                 >
-                  Continue <ChevronRight className="w-5 h-5" />
+                  {t('kiosk.continue')} <ChevronRight className="w-5 h-5" />
                 </button>
               </>
             ) : subStep === 'followup' ? (
@@ -1134,13 +1159,13 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   onClick={() => setSubStep('category')}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('kiosk.back')}
                 </button>
                 <button
                   onClick={() => setSubStep('details')}
                   className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
                 >
-                  Continue <ChevronRight className="w-5 h-5" />
+                  {t('kiosk.continue')} <ChevronRight className="w-5 h-5" />
                 </button>
               </>
             ) : (
@@ -1149,10 +1174,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   onClick={() => setSubStep('followup')}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('kiosk.back')}
                 </button>
                 <button
-                  onClick={() => setStep(3)}
+                  onClick={() => setStep(stepAfterIntake)}
                   disabled={!chiefComplaintSubmitted}
                   className={`flex items-center gap-2 px-6 py-3 font-bold rounded-xl shadow-lg transition-all ${
                     chiefComplaintSubmitted
@@ -1160,7 +1185,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                       : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
                   }`}
                 >
-                  Proceed to Document Scanner <ChevronRight className="w-5 h-5" />
+                  {usesDocumentScanner ? t('kiosk.proceedScanner') : t('kiosk.proceedReview')} <ChevronRight className="w-5 h-5" />
                 </button>
               </>
             )}
@@ -1263,10 +1288,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
           <div className="flex justify-between items-center pt-4 border-t border-[#F7F4E1]">
             <button
-              onClick={() => setStep(3)}
+              onClick={() => setStep(usesDocumentScanner ? 3 : 2)}
               className="flex items-center gap-2 px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold text-xs rounded-xl transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" /> Back to Scanner
+              <ArrowLeft className="w-4 h-4" /> {usesDocumentScanner ? 'Back to Scanner' : 'Back to Questionnaire'}
             </button>
             <button
               onClick={handleSubmitIntake}

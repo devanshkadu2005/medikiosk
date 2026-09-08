@@ -1,7 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Send, Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const API_URL = 'http://localhost:5000/api/ai/next-question';
+
+// The opening question is served locally rather than fetched, so the patient has
+// something to answer immediately instead of watching a spinner through Ollama's
+// cold start (measured 24s on the demo machine) — the first model call then
+// happens while they are typing. It must still target a REAL field from the
+// track's whitelist, otherwise it doesn't count toward the bounded set and the
+// server can't tell it was already asked. The previous seed used
+// 'visit_purpose', which exists in no whitelist at all.
+const SEED_QUESTION = {
+  ayush: {
+    question_text: 'What feels different or out of balance in your body right now, compared to how you normally feel?',
+    target_field: 'vikriti',
+    field_category: 'dashavidha',
+    intake_complete: false
+  },
+  allopathy: {
+    question_text: 'When did this start, and how did it begin — suddenly or gradually?',
+    target_field: 'onset',
+    field_category: 'history',
+    intake_complete: false
+  }
+};
 
 export default function AIQuestionPanel({
   chiefComplaint,
@@ -11,12 +34,10 @@ export default function AIQuestionPanel({
   onFallback,
   onComplete
 }) {
-  const [question, setQuestion] = useState({
-    question_text: 'What is the main purpose of your visit today?',
-    target_field: 'visit_purpose',
-    field_category: 'visit_context',
-    intake_complete: false
-  });
+  const { t } = useTranslation();
+  const seed = SEED_QUESTION[careMode] || SEED_QUESTION.allopathy;
+  const [question, setQuestion] = useState(seed);
+  const [progress, setProgress] = useState({ asked: 0, total: careMode === 'ayush' ? 8 : 6 });
   const [answer, setAnswer] = useState('');
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,13 +65,16 @@ export default function AIQuestionPanel({
       }
       console.debug('[OLLAMA_OK]', data.question.reasoning_note || '');
       setQuestion(data.question);
+      if (typeof data.question.total === 'number') {
+        setProgress({ asked: data.question.asked || 0, total: data.question.total });
+      }
       if (data.question.intake_complete) {
         setComplete(true);
         onComplete?.();
       }
     } catch (requestError) {
       console.warn('[AI_FALLBACK]', requestError);
-      setError('Local AI is unavailable. Continuing with the decision tree.');
+      setError(t('kiosk.aiUnavailable'));
       onFallback?.();
     } finally {
       setLoading(false);
@@ -58,26 +82,30 @@ export default function AIQuestionPanel({
   };
 
   useEffect(() => {
-    setQuestion({
-      question_text: 'What is the main purpose of your visit today?',
-      target_field: 'visit_purpose',
-      field_category: 'visit_context',
-      intake_complete: false
-    });
+    setQuestion(seed);
+    setProgress({ asked: 0, total: careMode === 'ayush' ? 8 : 6 });
     setAnswer('');
     setHistory([]);
     setComplete(false);
     setError('');
-  }, [chiefComplaint]);
+  }, [chiefComplaint, careMode]);
 
   const submitAnswer = async (event) => {
     event.preventDefault();
     const trimmedAnswer = answer.trim();
     if (!question || !trimmedAnswer || loading) return;
 
+    // target_field must travel with the history — it is what lets the server
+    // know which parameters are already covered, and therefore what bounds the
+    // interview. Without it the server saw an untyped transcript and had no way
+    // to stop, which is exactly why the question count ran away.
     const nextHistory = [
       ...history,
-      { question_text: question.question_text, answer_value: trimmedAnswer }
+      {
+        question_text: question.question_text,
+        target_field: question.target_field,
+        answer_value: trimmedAnswer
+      }
     ];
     setHistory(nextHistory);
     onAnswer?.(question.target_field, trimmedAnswer);
@@ -93,8 +121,15 @@ export default function AIQuestionPanel({
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-extrabold text-[#142618] text-base">AI Clinical Follow-up</h3>
-            <p className="text-xs text-[#4E6552]">Local Ollama questioning from question {history.length + 5}</p>
+            <h3 className="font-extrabold text-[#142618] text-base">
+              {careMode === 'ayush' ? t('kiosk.aiTitleAyush') : t('kiosk.aiTitle')}
+            </h3>
+            <p className="text-xs text-[#4E6552]">
+              {complete
+                ? t('kiosk.aiAllAnswered', { total: progress.total })
+                : t('kiosk.aiQuestionOf', { n: Math.min(history.length + 1, progress.total), total: progress.total })}
+              {careMode === 'ayush' && ` · ${t('kiosk.aiSubtitleAyush')}`}
+            </p>
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-[#59C749]/10 text-[#1F7A3D] font-mono text-xs font-bold border border-[#59C749]/30">
@@ -111,13 +146,13 @@ export default function AIQuestionPanel({
 
       {loading && (
         <div className="flex items-center gap-2 text-sm text-[#1F7A3D]">
-          <Loader2 className="w-4 h-4 animate-spin" /> Generating the next clinical question...
+          <Loader2 className="w-4 h-4 animate-spin" /> {t('kiosk.aiGenerating')}
         </div>
       )}
 
       {complete ? (
         <div className="flex items-center gap-2 p-4 rounded-xl bg-[#1F7A3D]/10 border border-[#1F7A3D]/30 text-[#1F7A3D] text-sm">
-          <CheckCircle2 className="w-5 h-5" /> Follow-up intake is complete.
+          <CheckCircle2 className="w-5 h-5" /> {t('kiosk.aiComplete')}
         </div>
       ) : question && !loading && (
         <form onSubmit={submitAnswer} className="space-y-4">
@@ -129,7 +164,7 @@ export default function AIQuestionPanel({
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             rows={3}
-            placeholder="Describe your answer in your own words"
+            placeholder={t('kiosk.aiPlaceholder')}
             className="w-full rounded-xl bg-[#FFFFFF] border border-[#EFEAD5] p-3 text-sm text-[#142618] outline-none focus:border-[#4EBD3E]"
           />
           <button
@@ -137,7 +172,7 @@ export default function AIQuestionPanel({
             disabled={!answer.trim()}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4EBD3E] text-[#142618] font-bold text-xs disabled:bg-[#F7F4E1] disabled:text-[#526857]"
           >
-            <Send className="w-4 h-4" /> Save answer & continue
+            <Send className="w-4 h-4" /> {t('kiosk.aiSave')}
           </button>
         </form>
       )}

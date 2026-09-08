@@ -51,10 +51,36 @@ VALID_FIELDS = {
         "joint_pain": {"site", "onset", "character", "severity"},
         "routine_checkup": {"onset", "associations"},
     },
+    # Dashavidha Pariksha — the classical ten-fold Ayurvedic examination.
+    #
+    # prakriti, agni, koshtha and ahara_vihara are deliberately NOT here: the
+    # structured form on the 'details' sub-screen already collects those four as
+    # constrained multiple-choice, which is both faster for the patient and
+    # cleaner data than free text. The AI covers the remaining Dashavidha
+    # parameters, so between the two the patient is assessed across the whole
+    # ten-fold examination without being asked the same thing twice.
+    #
+    # 8 AI questions + 4 structured = 12 Dashavidha data points per encounter.
     "ayush": {
-        "general": {"prakriti", "agni", "koshtha", "ahara_vihara"},
-        "ayush_general": {"prakriti", "agni", "koshtha", "ahara_vihara"},
+        "general": {
+            "vikriti", "sara", "samhanana", "pramana",
+            "satmya", "sattva", "vyayama_shakti", "vaya",
+        },
     },
+}
+
+# What each Ayurvedic parameter actually means, so the model asks about the
+# right thing in plain patient-facing language instead of inventing a generic
+# clinical question and labelling it with an Ayurvedic field name.
+AYUSH_FIELD_GUIDANCE = {
+    "vikriti": "the patient's CURRENT state of imbalance/disturbance right now, as against their baseline constitution",
+    "sara": "quality and vitality of the body tissues (dhatu saarata) — skin lustre, hair, nails, stamina",
+    "samhanana": "physical build and compactness of the body — how well-knit, proportionate and firm the frame is",
+    "pramana": "body proportions and measurements — height/weight/build relative to normal",
+    "satmya": "what the patient is habituated and well-suited to — accustomed diet, climate, routine",
+    "sattva": "mental strength and resilience — how the patient copes with stress, pain and difficulty",
+    "vyayama_shakti": "capacity for physical exertion — how much activity or exercise can be sustained before tiring",
+    "vaya": "age and life stage (bala/madhyama/vriddha) and how the body is behaving relative to that stage",
 }
 
 SYSTEM_INJECTION_DEFENSE = (
@@ -69,14 +95,28 @@ def _track_fields(track: str, module: str) -> set[str]:
     return track_fields.get(module) or track_fields.get("general", set())
 
 
-def _build_system_prompt(track: str, module: str, valid_fields: set[str]) -> str:
+def _build_system_prompt(track: str, module: str, remaining_fields: set[str]) -> str:
+    scope = (
+        "You are conducting a Dashavidha Pariksha (the classical ten-fold Ayurvedic "
+        "examination). Every question must be about the specific Ayurvedic parameter "
+        "named in target_field and nothing else. Do not ask generic clinical or "
+        "allopathic questions. Ask in plain language a patient can answer without "
+        "knowing any Sanskrit term. "
+        + "Parameter meanings: "
+        + "; ".join(f"{name} = {meaning}" for name, meaning in sorted(AYUSH_FIELD_GUIDANCE.items()) if name in remaining_fields)
+        + ". "
+    ) if track == "ayush" else ""
+
     return (
         "You generate exactly one next clinical intake question for MediKiosk. "
         "Ask only a question; do not diagnose, triage, prescribe, generate NAMASTE or "
         "ICD-11 codes, name drugs, or provide lab ranges. You never write to the case sheet "
         "and you never trigger red-flag logic. Return only the JSON object matching the schema. "
         f"Current track: {track}. Current module: {module}. "
-        f"The valid target_field values for this module are: {sorted(valid_fields)}. "
+        + scope
+        + f"You MUST set target_field to one of these, and only these: {sorted(remaining_fields)}. "
+        "Every one of those has NOT yet been asked. Never re-ask a parameter already "
+        "covered in the conversation so far. "
         "Use intake_complete=true only when no valid question remains. "
         "The reasoning_note is for backend debugging only and must never be shown to the patient. "
         + SYSTEM_INJECTION_DEFENSE
@@ -143,8 +183,31 @@ def generate_question(
     if not valid_fields:
         raise ValueError(f"No valid fields configured for {track}/{module}")
 
+    # The interview length is decided HERE, not by the model. Previously the only
+    # stop condition was the model volunteering intake_complete=true, and since
+    # nothing told it which fields were already answered it would re-ask the same
+    # parameter and run indefinitely. Now: every field is asked at most once, and
+    # the interview is provably over after len(valid_fields) answers.
+    answered = {
+        item.get("target_field")
+        for item in (prior_qa or [])
+        if isinstance(item, dict) and item.get("target_field")
+    }
+    remaining = valid_fields - answered
+    if not remaining:
+        LOGGER.info("[AI_INTAKE_COMPLETE] track=%s module=%s asked=%s", track, module, len(answered))
+        return {
+            "question_text": "",
+            "target_field": "",
+            "field_category": module,
+            "intake_complete": True,
+            "reasoning_note": "All fields for this module have been answered.",
+            "asked": len(answered),
+            "total": len(valid_fields),
+        }
+
     messages = [
-        {"role": "system", "content": _build_system_prompt(track, module, valid_fields)},
+        {"role": "system", "content": _build_system_prompt(track, module, remaining)},
         {
             "role": "user",
             "content": _build_user_prompt(chief_complaint, prior_qa or [], last_answer),
@@ -167,8 +230,18 @@ def generate_question(
             body = response.json()
             raw_content = body.get("message", {}).get("content", "")
             parsed = json.loads(_strip_thinking(raw_content))
-            result = _validate_response(parsed, valid_fields)
-            LOGGER.info("[OLLAMA_OK] track=%s module=%s attempt=%s", track, module, attempt + 1)
+            # Validated against `remaining`, not `valid_fields`: a model that
+            # re-asks an already-answered parameter is rejected and retried,
+            # which is what actually enforces "each field at most once".
+            result = _validate_response(parsed, remaining)
+            # Progress is computed here, not by the model — it drives the
+            # "Question N of M" counter the patient sees, so it has to be true.
+            result["asked"] = len(answered)
+            result["total"] = len(valid_fields)
+            LOGGER.info(
+                "[OLLAMA_OK] track=%s module=%s field=%s %s/%s attempt=%s",
+                track, module, result["target_field"], len(answered) + 1, len(valid_fields), attempt + 1,
+            )
             return result
         except Exception as error:
             last_error = error

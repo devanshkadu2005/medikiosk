@@ -177,12 +177,18 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
             <FileText className="w-4 h-4" /> Start Clinical Intake
           </button>
 
-          <button
-            onClick={onOcrDetection}
-            className="px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1F7A3D] border border-[#59C749]/40 font-extrabold text-xs rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
-          >
-            <ScanLine className="w-4 h-4 text-[#245229]" /> OCR Detection
-          </button>
+          {/* Prescription OCR is an Allopathy-only station — an Ayurveda intake
+              is built from the Dashavidha Pariksha, not a scanned allopathic
+              prescription — so this shortcut into the scanner is hidden in
+              Ayurveda mode rather than bouncing the patient straight back out. */}
+          {careMode !== 'ayush' && (
+            <button
+              onClick={onOcrDetection}
+              className="px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1F7A3D] border border-[#59C749]/40 font-extrabold text-xs rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
+            >
+              <ScanLine className="w-4 h-4 text-[#245229]" /> OCR Detection
+            </button>
+          )}
         </div>
       </div>
 

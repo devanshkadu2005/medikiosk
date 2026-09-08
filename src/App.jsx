@@ -8,6 +8,7 @@ import DoctorDashboard from './components/DoctorDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import HardwareSimulator from './components/HardwareSimulator';
 import { hardwareAdapter } from './services/hardwareAdapter';
+import { useTranslation } from 'react-i18next';
 
 // URL Path to Role Resolver
 const getRoleFromPath = (path) => {
@@ -32,6 +33,7 @@ const getTrackFromPath = (path) => {
 };
 
 export default function App() {
+  const { t } = useTranslation();
   // Rohan's URL-driven initial role is the whole point of merging his routing —
   // a fresh load of /doctor must render the doctor portal directly, not always land
   // on login. Kept his patientSubView/kioskInitialStep pairing for the same reason.
@@ -267,8 +269,8 @@ export default function App() {
             // the URL so this exact kiosk always reopens into the same track.
             <div className="max-w-3xl mx-auto px-4 space-y-6 text-center py-8">
               <div>
-                <h2 className="font-extrabold text-2xl text-[#142618]">Select Care Specialty</h2>
-                <p className="text-sm text-[#4E6552] mt-1">Choose the OPD track for this intake</p>
+                <h2 className="font-extrabold text-2xl text-[#142618]">{t('kiosk.selectTrack')}</h2>
+                <p className="text-sm text-[#4E6552] mt-1">{t('kiosk.selectTrackHint')}</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
@@ -276,16 +278,16 @@ export default function App() {
                   className="p-8 rounded-2xl border-2 border-[#1F7A3D]/30 bg-[#FFFFFF] hover:bg-[#1F7A3D]/10 hover:border-[#1F7A3D] transition-all shadow-xl text-left"
                 >
                   <span className="text-3xl block mb-2">🌿</span>
-                  <span className="font-extrabold text-lg text-[#1F7A3D] block">Ayurveda OPD</span>
-                  <span className="text-xs text-[#4E6552]">Prakriti, Agni & Koshtha Pariksha with a Vaidya</span>
+                  <span className="font-extrabold text-lg text-[#1F7A3D] block">{t('kiosk.ayurvedaOpd')}</span>
+                  <span className="text-xs text-[#4E6552]">{t('kiosk.ayurvedaDesc')}</span>
                 </button>
                 <button
                   onClick={() => navigateTo('/patient/allopathy', 'patient')}
                   className="p-8 rounded-2xl border-2 border-[#1D6FA5]/30 bg-[#FFFFFF] hover:bg-[#1D6FA5]/10 hover:border-[#1D6FA5] transition-all shadow-xl text-left"
                 >
                   <span className="text-3xl block mb-2">🩺</span>
-                  <span className="font-extrabold text-lg text-[#155A87] block">Allopathy OPD</span>
-                  <span className="text-xs text-[#4E6552]">SOCRATES symptom intake with an MBBS physician</span>
+                  <span className="font-extrabold text-lg text-[#155A87] block">{t('kiosk.allopathyOpd')}</span>
+                  <span className="text-xs text-[#4E6552]">{t('kiosk.allopathyDesc')}</span>
                 </button>
               </div>
             </div>
