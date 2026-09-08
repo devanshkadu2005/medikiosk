@@ -130,27 +130,27 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
       {/* Top Banner & Quick Actions */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#FFFFFF] border border-[#F7F4E1] rounded-2xl p-6 shadow-xl flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-500 to-cyan-500 flex items-center justify-center font-black text-slate-950 text-2xl shadow-lg shadow-teal-500/20">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#59C749] to-[#59C749] flex items-center justify-center font-black text-[#142618] text-2xl shadow-lg shadow-[#59C749]/20">
             {patientProfile.full_name.charAt(0)}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-extrabold text-xl text-slate-100">{patientProfile.full_name}</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-bold flex items-center gap-1">
+              <h2 className="font-extrabold text-xl text-[#142618]">{patientProfile.full_name}</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#1F7A3D]/10 border border-[#1F7A3D]/30 text-[#1F7A3D] font-mono text-xs font-bold flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> ABDM VERIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
+            <p className="text-xs text-[#4E6552] font-mono mt-0.5">
               ABHA ID: {patientProfile.abha_id} • {patientProfile.gender}, {patientProfile.age} Yrs • Phone: {patientProfile.phone}
             </p>
             {/* Dynamic Treatment System Indicator Badge & Switcher */}
             <div className="mt-2 flex items-center gap-2">
               <span className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 border shadow ${
                 careMode === 'ayush'
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                  ? 'bg-[#1F7A3D]/20 text-[#1F7A3D] border-[#1F7A3D]/40'
+                  : 'bg-[#59C749]/20 text-[#1F7A3D] border-[#59C749]/40'
               }`}>
                 {careMode === 'ayush' ? '🌿 AYUSH Ayurvedic OPD Mode' : '🩺 Allopathic OPD Mode'}
               </span>
@@ -160,7 +160,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                   setCareMode(nextMode);
                   if (nextMode === 'ayush') setTreeCategory('ayush_wellness');
                 }}
-                className="text-[11px] font-bold text-slate-400 hover:text-teal-300 underline underline-offset-2 cursor-pointer transition-colors"
+                className="text-[11px] font-bold text-[#4E6552] hover:text-[#1F7A3D] underline underline-offset-2 cursor-pointer transition-colors"
               >
                 Switch to {careMode === 'ayush' ? '🩺 Allopathy' : '🌿 AYUSH'}
               </button>
@@ -172,16 +172,16 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={onDescribeIllness}
-            className="px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-lg transition-all flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-slate-950 hover:scale-105"
+            className="px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-lg transition-all flex items-center gap-2 bg-gradient-to-r from-[#59C749] to-[#59C749] text-[#142618] hover:scale-105"
           >
             <FileText className="w-4 h-4" /> Start Clinical Intake
           </button>
 
           <button
             onClick={onOcrDetection}
-            className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 font-extrabold text-xs rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
+            className="px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1F7A3D] border border-[#59C749]/40 font-extrabold text-xs rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
           >
-            <ScanLine className="w-4 h-4 text-cyan-400" /> OCR Detection
+            <ScanLine className="w-4 h-4 text-[#245229]" /> OCR Detection
           </button>
         </div>
       </div>
@@ -190,17 +190,17 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
         {/* Left Column: My ABHA Digital Health Card & Vitals History (4 Cols) */}
         <div className="lg:col-span-4 space-y-6">
           {/* ABHA Digital Health Card */}
-          <div className={`p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border shadow-xl space-y-4 ${
-            careMode === 'ayush' ? 'border-emerald-500/30' : 'border-teal-500/30'
+          <div className={`p-5 rounded-2xl bg-gradient-to-br from-[#FFFFFF] via-[#FFFDF1] to-[#FFFFFF] border shadow-xl space-y-4 ${
+            careMode === 'ayush' ? 'border-[#1F7A3D]/30' : 'border-[#59C749]/30'
           }`}>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#F7F4E1] pb-3">
               <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 ${
-                careMode === 'ayush' ? 'text-emerald-400' : 'text-teal-400'
+                careMode === 'ayush' ? 'text-[#1F7A3D]' : 'text-[#245229]'
               }`}>
                 <ShieldCheck className="w-4 h-4" /> {careMode === 'ayush' ? 'AYUSH Health Card (AIIA)' : 'Ayushman Bharat Health Card'}
               </span>
               <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
-                careMode === 'ayush' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-teal-500/10 text-teal-300'
+                careMode === 'ayush' ? 'bg-[#1F7A3D]/10 text-[#1F7A3D]' : 'bg-[#59C749]/10 text-[#1F7A3D]'
               }`}>
                 {careMode === 'ayush' ? 'AYUSH PHR' : 'ABDM PHR'}
               </span>
@@ -208,62 +208,62 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
 
             <div className="space-y-2.5 text-xs font-mono">
               <div className="flex justify-between">
-                <span className="text-slate-500">Full Name:</span>
-                <span className="text-slate-100 font-bold">{patientProfile.full_name}</span>
+                <span className="text-[#526857]">Full Name:</span>
+                <span className="text-[#142618] font-bold">{patientProfile.full_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">ABHA Number:</span>
-                <span className={careMode === 'ayush' ? 'text-emerald-300 font-bold' : 'text-teal-300 font-bold'}>{patientProfile.abha_id}</span>
+                <span className="text-[#526857]">ABHA Number:</span>
+                <span className={careMode === 'ayush' ? 'text-[#1F7A3D] font-bold' : 'text-[#1F7A3D] font-bold'}>{patientProfile.abha_id}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Age / Gender:</span>
-                <span className="text-slate-200">{patientProfile.age} Yrs / {patientProfile.gender}</span>
+                <span className="text-[#526857]">Age / Gender:</span>
+                <span className="text-[#1D2E20]">{patientProfile.age} Yrs / {patientProfile.gender}</span>
               </div>
               {careMode === 'ayush' ? (
-                <div className="flex justify-between border-t border-slate-800/80 pt-2">
-                  <span className="text-slate-500">Prakriti / Tridosha:</span>
-                  <span className="text-emerald-400 font-bold">Vata-Pitta Pradhana</span>
+                <div className="flex justify-between border-t border-[#F7F4E1]/80 pt-2">
+                  <span className="text-[#526857]">Prakriti / Tridosha:</span>
+                  <span className="text-[#1F7A3D] font-bold">Vata-Pitta Pradhana</span>
                 </div>
               ) : (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Blood Group:</span>
-                  <span className="text-rose-400 font-bold">{patientProfile.blood_group}</span>
+                  <span className="text-[#526857]">Blood Group:</span>
+                  <span className="text-[#A62139] font-bold">{patientProfile.blood_group}</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Current Live Vitals / Nadi Telemetry */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Activity className={`w-4 h-4 ${careMode === 'ayush' ? 'text-emerald-400' : 'text-cyan-400'}`} />
+          <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-3">
+            <h3 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider flex items-center gap-2">
+              <Activity className={`w-4 h-4 ${careMode === 'ayush' ? 'text-[#1F7A3D]' : 'text-[#245229]'}`} />
               {careMode === 'ayush' ? '🌿 Nadi Pariksha & Sensor Telemetry' : 'Current Kiosk Sensor Vitals'}
             </h3>
             <div className="grid grid-cols-3 gap-2.5 font-mono text-center text-xs">
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Tapamana' : 'Temp'}</span>
-                <span className="font-bold text-amber-400 text-sm">{currentVitals.temperature_c}°C</span>
+              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1]">
+                <span className="text-[#526857] block text-[10px]">{careMode === 'ayush' ? 'Tapamana' : 'Temp'}</span>
+                <span className="font-bold text-[#9A6B10] text-sm">{currentVitals.temperature_c}°C</span>
               </div>
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Prana Vayu' : 'SpO2'}</span>
-                <span className="font-bold text-cyan-400 text-sm">{currentVitals.spo2_percent}%</span>
+              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1]">
+                <span className="text-[#526857] block text-[10px]">{careMode === 'ayush' ? 'Prana Vayu' : 'SpO2'}</span>
+                <span className="font-bold text-[#245229] text-sm">{currentVitals.spo2_percent}%</span>
               </div>
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">{careMode === 'ayush' ? 'Nadi Spandana' : 'Heart Rate'}</span>
-                <span className="font-bold text-emerald-400 text-sm">{currentVitals.heart_rate_bpm} BPM</span>
+              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1]">
+                <span className="text-[#526857] block text-[10px]">{careMode === 'ayush' ? 'Nadi Spandana' : 'Heart Rate'}</span>
+                <span className="font-bold text-[#1F7A3D] text-sm">{currentVitals.heart_rate_bpm} BPM</span>
               </div>
             </div>
           </div>
 
           {/* OPD Encounters History Navigation List */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Clock className="w-4 h-4 text-teal-400" /> My OPD Visit Encounters
+          <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-3">
+            <h3 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#245229]" /> My OPD Visit Encounters
             </h3>
 
             <div className="space-y-2">
               {patientEncounters.length === 0 ? (
-                <div className="p-4 text-center text-slate-500 text-xs italic">
+                <div className="p-4 text-center text-[#526857] text-xs italic">
                   No previous OPD intake encounters recorded yet. Click "Describe Illness" above to register.
                 </div>
               ) : (
@@ -273,22 +273,22 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                     onClick={() => setSelectedEncounter(enc)}
                     className={`w-full p-3 rounded-xl border text-left transition-all ${
                       activeEnc?.id === enc.id
-                        ? 'bg-teal-500/20 border-teal-400 text-slate-100 shadow-md'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#142618] shadow-md'
+                        : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#33473A] hover:border-[#EFEAD5]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="font-bold">{enc.symptomCategory}</span>
-                      <span className="text-[10px] text-slate-500 font-mono">{enc.timestamp}</span>
+                      <span className="text-[10px] text-[#526857] font-mono">{enc.timestamp}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between text-[11px] text-[#4E6552]">
                       <span>{enc.answers?.site || 'Routine Evaluation'}</span>
                       {enc.status === 'COMPLETED_SIGNED_OFF' ? (
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-[#1F7A3D]/20 text-[#1F7A3D] text-[10px] font-bold">
                           ✅ SIGNED OFF
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-[#59C749]/10 text-[#1F7A3D] text-[10px] font-bold">
                           QUEUED
                         </span>
                       )}
@@ -301,24 +301,24 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
         </div>
 
         {/* Right Column: Detailed Personal Health Record & Prescriptions (8 Cols) */}
-        <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+        <div className="lg:col-span-8 bg-[#FFFFFF] border border-[#F7F4E1] rounded-2xl p-6 shadow-xl space-y-6">
           {activeEnc ? (
             <>
               {/* Encounter Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F7F4E1] pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-lg text-slate-100">{activeEnc.symptomCategory} OPD Visit</h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 font-mono text-xs font-bold">
+                    <h3 className="font-extrabold text-lg text-[#142618]">{activeEnc.symptomCategory} OPD Visit</h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#59C749]/20 text-[#1F7A3D] font-mono text-xs font-bold">
                       {activeEnc.id}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 font-mono mt-0.5">Visit Date: {activeEnc.timestamp} • Care Mode: {activeEnc.careMode}</p>
+                  <p className="text-xs text-[#4E6552] font-mono mt-0.5">Visit Date: {activeEnc.timestamp} • Care Mode: {activeEnc.careMode}</p>
                 </div>
 
                 <button
                   onClick={() => downloadPatientRecord(activeEnc)}
-                  className="px-4 py-2 bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow"
+                  className="px-4 py-2 bg-[#59C749]/20 hover:bg-[#59C749]/30 border border-[#59C749]/40 text-[#1F7A3D] text-xs font-bold rounded-xl flex items-center gap-1.5 shadow"
                 >
                   <Download className="w-4 h-4" /> Download Health Summary
                 </button>
@@ -326,70 +326,70 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
 
               {/* Status Badge */}
               {activeEnc.status === 'COMPLETED_SIGNED_OFF' ? (
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 flex items-center justify-between text-xs shadow-lg">
+                <div className="p-4 rounded-2xl bg-[#1F7A3D]/10 border border-[#1F7A3D]/40 text-[#1F7A3D] flex items-center justify-between text-xs shadow-lg">
                   <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#1F7A3D] shrink-0" />
                     <div>
-                      <span className="font-bold text-slate-100 text-sm block">Physician Evaluation Signed Off & Discharged</span>
-                      <span className="text-slate-400">Doctor Notes Attached • Official Prescription Ready</span>
+                      <span className="font-bold text-[#142618] text-sm block">Physician Evaluation Signed Off & Discharged</span>
+                      <span className="text-[#4E6552]">Doctor Notes Attached • Official Prescription Ready</span>
                     </div>
                   </div>
                   <button
                     onClick={() => downloadPatientRecord(activeEnc)}
-                    className="px-3.5 py-2 bg-emerald-500 text-slate-950 font-bold rounded-xl flex items-center gap-1.5 shadow"
+                    className="px-3.5 py-2 bg-[#1F7A3D] text-white font-bold rounded-xl flex items-center gap-1.5 shadow"
                   >
                     <Printer className="w-4 h-4" /> Download Prescription
                   </button>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-teal-200 flex items-center gap-3 text-xs">
-                  <Clock className="w-5 h-5 text-teal-400 shrink-0" />
+                <div className="p-4 rounded-2xl bg-[#59C749]/10 border border-[#59C749]/30 text-[#1F7A3D] flex items-center gap-3 text-xs">
+                  <Clock className="w-5 h-5 text-[#245229] shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-100 text-sm block">Encounter Submitted to OPD Doctor Queue</span>
-                    <span className="text-slate-400">Patient is currently waiting for physician consultation in OPD queue.</span>
+                    <span className="font-bold text-[#142618] text-sm block">Encounter Submitted to OPD Doctor Queue</span>
+                    <span className="text-[#4E6552]">Patient is currently waiting for physician consultation in OPD queue.</span>
                   </div>
                 </div>
               )}
 
               {/* Extracted Past History & Active Medications */}
-              <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <span className="font-extrabold text-sm text-teal-400 flex items-center gap-2">
+              <div className="p-5 rounded-2xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-4">
+                <div className="flex items-center justify-between border-b border-[#F7F4E1] pb-3">
+                  <span className="font-extrabold text-sm text-[#245229] flex items-center gap-2">
                     <FileText className="w-4 h-4" /> Prescription & Past History Entities
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">OCR DIGITIZED</span>
+                  <span className="text-[10px] font-mono text-[#4E6552]">OCR DIGITIZED</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   {/* Past Diagnoses */}
-                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Past Medical Diagnoses</span>
+                  <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#F7F4E1] space-y-2">
+                    <span className="text-[10px] font-bold text-[#4E6552] uppercase tracking-wider block">Past Medical Diagnoses</span>
                     <div className="flex flex-wrap gap-1">
                       {(activeEnc.scannedDoc?.pastMedicalHistory || activeEnc.scannedDoc?.diagnoses || []).length > 0 ? (
                         (activeEnc.scannedDoc?.pastMedicalHistory || activeEnc.scannedDoc?.diagnoses).map((d, i) => (
-                          <span key={i} className="px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 font-bold border border-teal-500/30 text-[10px]">
+                          <span key={i} className="px-2 py-0.5 rounded bg-[#59C749]/10 text-[#1F7A3D] font-bold border border-[#59C749]/30 text-[10px]">
                             {d}
                           </span>
                         ))
                       ) : (
-                        <span className="text-slate-500 italic">No past chronic condition documented</span>
+                        <span className="text-[#526857] italic">No past chronic condition documented</span>
                       )}
                     </div>
                   </div>
 
                   {/* Prescribed Active Medications */}
-                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Prescribed Active Medications</span>
+                  <div className="p-3 rounded-xl bg-[#FFFFFF] border border-[#F7F4E1] space-y-2">
+                    <span className="text-[10px] font-bold text-[#4E6552] uppercase tracking-wider block">Prescribed Active Medications</span>
                     <div className="space-y-1">
                       {activeEnc.scannedDoc?.medications?.length > 0 ? (
                         activeEnc.scannedDoc.medications.map((m, i) => (
-                          <div key={i} className="flex items-center justify-between font-mono text-[11px] bg-slate-950 px-2 py-1 rounded">
-                            <span className="text-slate-100 font-bold">💊 {m.name} {m.dosage}</span>
-                            <span className="text-teal-400">{m.frequency}</span>
+                          <div key={i} className="flex items-center justify-between font-mono text-[11px] bg-[#FFFDF1] px-2 py-1 rounded">
+                            <span className="text-[#142618] font-bold">💊 {m.name} {m.dosage}</span>
+                            <span className="text-[#245229]">{m.frequency}</span>
                           </div>
                         ))
                       ) : (
-                        <span className="text-slate-500 italic">No active medications extracted</span>
+                        <span className="text-[#526857] italic">No active medications extracted</span>
                       )}
                     </div>
                   </div>
@@ -398,59 +398,59 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
 
               {/* Patient Vitals & Symptom Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 font-mono">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Intake Symptoms</span>
-                  <p className="text-slate-200">Category: <span className="text-teal-300 font-bold">{activeEnc.symptomCategory}</span></p>
-                  <p className="text-slate-200">Location: <span className="text-slate-100">{activeEnc.answers?.site || 'General'}</span></p>
-                  <p className="text-slate-200">Discomfort: <span className="text-slate-100">{activeEnc.answers?.character || 'Routine Evaluation'}</span></p>
-                  <p className="text-slate-200">Pain Scale: <span className="text-amber-400 font-bold">{activeEnc.answers?.severity || 1}/10</span></p>
+                <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-2 font-mono">
+                  <span className="text-[10px] font-bold text-[#4E6552] uppercase tracking-wider block">Intake Symptoms</span>
+                  <p className="text-[#1D2E20]">Category: <span className="text-[#1F7A3D] font-bold">{activeEnc.symptomCategory}</span></p>
+                  <p className="text-[#1D2E20]">Location: <span className="text-[#142618]">{activeEnc.answers?.site || 'General'}</span></p>
+                  <p className="text-[#1D2E20]">Discomfort: <span className="text-[#142618]">{activeEnc.answers?.character || 'Routine Evaluation'}</span></p>
+                  <p className="text-[#1D2E20]">Pain Scale: <span className="text-[#9A6B10] font-bold">{activeEnc.answers?.severity || 1}/10</span></p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 font-mono">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Telemetry Vital Signs</span>
-                  <p className="text-slate-200">Temperature: <span className="text-amber-400 font-bold">{activeEnc.vitals?.temperature_c || 37.0}°C</span></p>
-                  <p className="text-slate-200">Oxygen (SpO2): <span className="text-cyan-400 font-bold">{activeEnc.vitals?.spo2_percent || 98}%</span></p>
-                  <p className="text-slate-200">Heart Rate: <span className="text-rose-400 font-bold">{activeEnc.vitals?.heart_rate_bpm || 72} BPM</span></p>
-                  <p className="text-slate-200">Triage Risk: <span className="text-emerald-400 font-bold">{activeEnc.triage?.riskPercentage || 15}% ROUTINE</span></p>
+                <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-2 font-mono">
+                  <span className="text-[10px] font-bold text-[#4E6552] uppercase tracking-wider block">Telemetry Vital Signs</span>
+                  <p className="text-[#1D2E20]">Temperature: <span className="text-[#9A6B10] font-bold">{activeEnc.vitals?.temperature_c || 37.0}°C</span></p>
+                  <p className="text-[#1D2E20]">Oxygen (SpO2): <span className="text-[#245229] font-bold">{activeEnc.vitals?.spo2_percent || 98}%</span></p>
+                  <p className="text-[#1D2E20]">Heart Rate: <span className="text-[#A62139] font-bold">{activeEnc.vitals?.heart_rate_bpm || 72} BPM</span></p>
+                  <p className="text-[#1D2E20]">Triage Risk: <span className="text-[#1F7A3D] font-bold">{activeEnc.triage?.riskPercentage || 15}% ROUTINE</span></p>
                 </div>
               </div>
 
               {/* CLINICAL DECISION TREE DIFFERENTIAL DIAGNOSIS CARD */}
               {activeEnc.decisionTreeEval && (
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-teal-500/30 shadow-xl space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#FFFDF1] via-[#FFFFFF] to-[#FFFDF1] border border-[#59C749]/30 shadow-xl space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#F7F4E1] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                      <span className="p-1.5 rounded-lg bg-[#59C749]/10 text-[#245229] border border-[#59C749]/20">
                         <Heart className="w-4 h-4" />
                       </span>
-                      <h4 className="font-extrabold text-sm text-slate-100">
+                      <h4 className="font-extrabold text-sm text-[#142618]">
                         Patient Symptom Assessment & Clinical Differential Breakdown
                       </h4>
                     </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-teal-500/10 border border-teal-500/30 text-teal-300 font-bold uppercase">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#59C749]/10 border border-[#59C749]/30 text-[#1F7A3D] font-bold uppercase">
                       {activeEnc.decisionTreeEval.riskPercentage}% Evaluated Risk
                     </span>
                   </div>
 
                   <div className="space-y-2">
                     {activeEnc.decisionTreeEval.differentials?.map((diff, i) => (
-                      <div key={i} className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3 text-xs font-mono">
+                      <div key={i} className="p-3 rounded-xl bg-[#FFFFFF] border border-[#F7F4E1] flex items-center justify-between gap-3 text-xs font-mono">
                         <div>
-                          <span className="font-bold text-slate-200 block">{diff.name}</span>
-                          <span className="text-[10px] text-slate-400">Action Recommendation: {diff.action}</span>
+                          <span className="font-bold text-[#1D2E20] block">{diff.name}</span>
+                          <span className="text-[10px] text-[#4E6552]">Action Recommendation: {diff.action}</span>
                         </div>
                         <div className="text-right">
-                          <span className={`font-bold text-sm ${diff.probability >= 50 ? 'text-rose-400' : diff.probability >= 25 ? 'text-amber-400' : 'text-teal-400'}`}>
+                          <span className={`font-bold text-sm ${diff.probability >= 50 ? 'text-[#A62139]' : diff.probability >= 25 ? 'text-[#9A6B10]' : 'text-[#245229]'}`}>
                             {diff.probability}%
                           </span>
-                          <span className="text-[10px] block text-slate-400">{diff.riskLevel}</span>
+                          <span className="text-[10px] block text-[#4E6552]">{diff.riskLevel}</span>
                         </div>
                       </div>
                     ))}
                   </div>
 
                   {activeEnc.decisionTreeEval.recommendation && (
-                    <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/30 text-xs text-teal-200 font-medium">
+                    <div className="p-3 rounded-xl bg-[#59C749]/10 border border-[#59C749]/30 text-xs text-[#1F7A3D] font-medium">
                       🩺 <strong>Clinical Triage Guidance:</strong> {activeEnc.decisionTreeEval.recommendation}
                     </div>
                   )}
@@ -459,19 +459,19 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
 
               {/* Doctor Consultation Notes */}
               {activeEnc.doctor_notes && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                  <span className="text-xs font-bold text-teal-400 uppercase tracking-wider block">Physician Assessment & Consultation Notes</span>
-                  <p className="text-xs text-slate-200 leading-relaxed font-mono bg-slate-900 p-3 rounded-lg border border-slate-800">
+                <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-2">
+                  <span className="text-xs font-bold text-[#245229] uppercase tracking-wider block">Physician Assessment & Consultation Notes</span>
+                  <p className="text-xs text-[#1D2E20] leading-relaxed font-mono bg-[#FFFFFF] p-3 rounded-lg border border-[#F7F4E1]">
                     {activeEnc.doctor_notes}
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <div className="p-12 text-center text-slate-500 space-y-2">
-              <User className="w-10 h-10 text-teal-400/40 mx-auto" />
-              <p className="text-sm font-bold text-slate-300">No Patient Encounter Selected</p>
-              <p className="text-xs text-slate-500">Click "Describe Illness (Decision Tree)" above to evaluate your symptoms.</p>
+            <div className="p-12 text-center text-[#526857] space-y-2">
+              <User className="w-10 h-10 text-[#245229]/40 mx-auto" />
+              <p className="text-sm font-bold text-[#33473A]">No Patient Encounter Selected</p>
+              <p className="text-xs text-[#526857]">Click "Describe Illness (Decision Tree)" above to evaluate your symptoms.</p>
             </div>
           )}
         </div>

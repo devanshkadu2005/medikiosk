@@ -85,27 +85,27 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div className="bg-[#FFFFFF] border border-[#F7F4E1] rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Column: Branding & Role Highlights (5 Cols) */}
-        <div className="md:col-span-5 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-8 flex flex-col justify-between border-r border-slate-800 space-y-6">
+        <div className="md:col-span-5 bg-gradient-to-br from-[#FFFDF1] via-[#FFFFFF] to-[#245229] p-8 flex flex-col justify-between border-r border-[#F7F4E1] space-y-6">
           <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-500 to-cyan-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-teal-500/20">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#59C749] to-[#4EBD3E] flex items-center justify-center text-[#142618] font-bold shadow-lg shadow-[#59C749]/20">
               <Activity className="w-7 h-7 stroke-[2.5]" />
             </div>
             <div>
-              <h2 className="text-2xl font-black text-slate-100">MediKiosk EMR</h2>
-              <p className="text-xs text-teal-400 font-mono mt-1">
+              <h2 className="text-2xl font-black text-[#142618]">MediKiosk EMR</h2>
+              <p className="text-xs text-[#245229] font-mono mt-1">
                 {t('login.title')}
               </p>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#4E6552] leading-relaxed">
               {t('login.subtitle')}
             </p>
           </div>
 
           {/* Quick Role Selection Cards */}
           <div className="space-y-2 text-xs">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+            <span className="text-[10px] font-bold text-[#526857] uppercase tracking-wider block">
               {t('login.enterDetails')}
             </span>
             
@@ -114,11 +114,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
               onClick={() => setSelectedRole('patient')}
               className={`w-full p-3 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                 selectedRole === 'patient'
-                  ? 'bg-teal-500/20 border-teal-400 text-slate-100 shadow-md'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#142618] shadow-md'
+                  : 'bg-[#FFFDF1]/60 border-[#F7F4E1] text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
-              <User className="w-4 h-4 text-teal-400" />
+              <User className="w-4 h-4 text-[#245229]" />
               <div>
                 <span className="font-bold block">{t('login.patient.title')}</span>
                 <span className="text-[10px] opacity-75">{t('login.patient.subtitle')}</span>
@@ -130,11 +130,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
               onClick={() => setSelectedRole('doctor')}
               className={`w-full p-3 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                 selectedRole === 'doctor'
-                  ? 'bg-teal-500/20 border-teal-400 text-slate-100 shadow-md'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#142618] shadow-md'
+                  : 'bg-[#FFFDF1]/60 border-[#F7F4E1] text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
-              <Stethoscope className="w-4 h-4 text-cyan-400" />
+              <Stethoscope className="w-4 h-4 text-[#245229]" />
               <div>
                 <span className="font-bold block">{t('login.doctor.title')}</span>
                 <span className="text-[10px] opacity-75">{t('login.doctor.subtitle')}</span>
@@ -146,11 +146,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
               onClick={() => setSelectedRole('admin')}
               className={`w-full p-3 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                 selectedRole === 'admin'
-                  ? 'bg-teal-500/20 border-teal-400 text-slate-100 shadow-md'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#142618] shadow-md'
+                  : 'bg-[#FFFDF1]/60 border-[#F7F4E1] text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
-              <ShieldCheck className="w-4 h-4 text-purple-400" />
+              <ShieldCheck className="w-4 h-4 text-[#6B3FA0]" />
               <div>
                 <span className="font-bold block">{t('login.admin.title')}</span>
                 <span className="text-[10px] opacity-75">{t('login.admin.subtitle')}</span>
@@ -162,18 +162,18 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
         {/* Right Column: Interactive Login Form (7 Cols) */}
         <div className="md:col-span-7 p-8 space-y-6 flex flex-col justify-between">
           <div>
-            <div className="border-b border-slate-800 pb-4 mb-4">
-              <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                {selectedRole === 'patient' && <User className="w-5 h-5 text-teal-400" />}
-                {selectedRole === 'doctor' && <Stethoscope className="w-5 h-5 text-cyan-400" />}
-                {selectedRole === 'admin' && <ShieldCheck className="w-5 h-5 text-purple-400" />}
+            <div className="border-b border-[#F7F4E1] pb-4 mb-4">
+              <h3 className="text-lg font-bold text-[#142618] flex items-center gap-2">
+                {selectedRole === 'patient' && <User className="w-5 h-5 text-[#245229]" />}
+                {selectedRole === 'doctor' && <Stethoscope className="w-5 h-5 text-[#245229]" />}
+                {selectedRole === 'admin' && <ShieldCheck className="w-5 h-5 text-[#6B3FA0]" />}
                 {selectedRole === 'patient' 
                   ? t('login.patient.title')
                   : selectedRole === 'doctor' 
                   ? t('login.doctor.title') 
                   : t('login.admin.title')}
               </h3>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[#4E6552] mt-1">
                 {selectedRole === 'patient'
                   ? t('login.patient.subtitle')
                   : selectedRole === 'doctor'
@@ -184,12 +184,12 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
             {/* Sub-Tabs for Patient Mode (Sign In vs Create ABHA) */}
             {selectedRole === 'patient' && (
-              <div className="flex items-center p-1 bg-slate-950 rounded-xl border border-slate-800 mb-4">
+              <div className="flex items-center p-1 bg-[#FFFDF1] rounded-xl border border-[#F7F4E1] mb-4">
                 <button
                   type="button"
                   onClick={() => setPatientMode('login')}
                   className={`flex-1 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
-                    patientMode === 'login' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-slate-200'
+                    patientMode === 'login' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
                   }`}
                 >
                   Existing ABHA Sign In
@@ -198,7 +198,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                   type="button"
                   onClick={() => setPatientMode('signup')}
                   className={`flex-1 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                    patientMode === 'signup' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-slate-200'
+                    patientMode === 'signup' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" /> Create ABHA ID (Sign Up)
@@ -210,17 +210,17 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
               {selectedRole === 'patient' && patientMode === 'login' && (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-bold block">
+                    <label className="text-[#33473A] font-bold block">
                       {t('login.usernameLabel')}
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Phone className="w-4 h-4 text-[#526857] absolute left-3 top-3" />
                       <input
                         type="text"
                         value={abhaOrPhone}
                         onChange={(e) => setAbhaOrPhone(e.target.value)}
                         placeholder={t('login.usernamePlaceholder')}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl pl-9 pr-3 py-2.5 text-[#142618] font-mono focus:outline-none focus:border-[#59C749]"
                         required
                       />
                     </div>
@@ -228,7 +228,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
                   {savedPatients.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <span className="text-[10px] font-bold text-[#526857] uppercase tracking-wider block">
                         Select Saved ABHA Account:
                       </span>
                       <div className="flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1">
@@ -242,18 +242,18 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                             }}
                             className={`p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
                               abhaOrPhone === p.abha_id
-                                ? 'bg-teal-500/20 border-teal-400 text-teal-200 font-bold'
-                                : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                                ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#1F7A3D] font-bold'
+                                : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#33473A] hover:border-[#EFEAD5]'
                             }`}
                           >
                             <div className="flex items-center gap-2">
-                              <QrCode className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                              <QrCode className="w-3.5 h-3.5 text-[#245229] shrink-0" />
                               <div>
-                                <span className="font-bold text-xs block text-slate-100">{p.name || p.full_name}</span>
-                                <span className="text-[10px] font-mono text-teal-300">{p.abha_id}</span>
+                                <span className="font-bold text-xs block text-[#142618]">{p.name || p.full_name}</span>
+                                <span className="text-[10px] font-mono text-[#1F7A3D]">{p.abha_id}</span>
                               </div>
                             </div>
-                            <span className="text-[10px] text-slate-400 font-mono">{p.age} Yrs | {p.gender}</span>
+                            <span className="text-[10px] text-[#4E6552] font-mono">{p.age} Yrs | {p.gender}</span>
                           </button>
                         ))}
                       </div>
@@ -264,68 +264,68 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
               {selectedRole === 'patient' && patientMode === 'signup' && (
                 <div className="space-y-3">
-                  <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/30 text-teal-300 text-[11px] flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-[#59C749]/10 border border-[#59C749]/30 text-[#1F7A3D] text-[11px] flex items-center justify-between">
                     <span className="font-bold flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" /> Instant ABHA Health ID Generator
                     </span>
-                    <span className="font-mono text-[10px] bg-teal-500/20 px-2 py-0.5 rounded border border-teal-500/40">ABDM Compliant</span>
+                    <span className="font-mono text-[10px] bg-[#59C749]/20 px-2 py-0.5 rounded border border-[#59C749]/40">ABDM Compliant</span>
                   </div>
 
                   <div>
-                    <label className="text-slate-300 font-bold block mb-1">Full Patient Name (As per Aadhaar)</label>
+                    <label className="text-[#33473A] font-bold block mb-1">Full Patient Name (As per Aadhaar)</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Ananya Sharma"
                       value={signUpForm.fullName}
                       onChange={(e) => setSignUpForm({ ...signUpForm, fullName: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl px-3 py-2 text-[#142618] focus:outline-none focus:border-[#59C749]"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Mobile Number</label>
+                      <label className="text-[#33473A] font-bold block mb-1">Mobile Number</label>
                       <input
                         type="tel"
                         required
                         placeholder="10-digit mobile"
                         value={signUpForm.phone}
                         onChange={(e) => setSignUpForm({ ...signUpForm, phone: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl px-3 py-2 text-[#142618] focus:outline-none focus:border-[#59C749]"
                       />
                     </div>
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Aadhaar Last 4 Digits</label>
+                      <label className="text-[#33473A] font-bold block mb-1">Aadhaar Last 4 Digits</label>
                       <input
                         type="text"
                         maxLength={4}
                         placeholder="e.g. 5921"
                         value={signUpForm.aadhaar}
                         onChange={(e) => setSignUpForm({ ...signUpForm, aadhaar: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500 font-mono"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl px-3 py-2 text-[#142618] focus:outline-none focus:border-[#59C749] font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Age (Years)</label>
+                      <label className="text-[#33473A] font-bold block mb-1">Age (Years)</label>
                       <input
                         type="number"
                         required
                         placeholder="e.g. 32"
                         value={signUpForm.age}
                         onChange={(e) => setSignUpForm({ ...signUpForm, age: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl px-3 py-2 text-[#142618] focus:outline-none focus:border-[#59C749]"
                       />
                     </div>
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Gender</label>
+                      <label className="text-[#33473A] font-bold block mb-1">Gender</label>
                       <select
                         value={signUpForm.gender}
                         onChange={(e) => setSignUpForm({ ...signUpForm, gender: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-teal-500"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl px-3 py-2 text-[#142618] focus:outline-none focus:border-[#59C749]"
                       >
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
@@ -338,7 +338,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
               {selectedRole === 'patient' && (
                 <div className="mb-3 space-y-1.5">
-                  <label className="text-slate-300 font-bold block text-xs">
+                  <label className="text-[#33473A] font-bold block text-xs">
                     Select Preferred Treatment System (चिकित्सा पद्धति)
                   </label>
                   <div className="grid grid-cols-2 gap-2 text-xs">
@@ -347,11 +347,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                       onClick={() => setPatientCareMode('ayush')}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         patientCareMode === 'ayush'
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-bold shadow-md'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                          ? 'bg-[#1F7A3D]/20 border-[#1F7A3D] text-[#1F7A3D] font-bold shadow-md'
+                          : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                       }`}
                     >
-                      <span className="font-bold block text-slate-100">🌿 AYUSH Ayurvedic OPD</span>
+                      <span className="font-bold block text-[#142618]">🌿 AYUSH Ayurvedic OPD</span>
                       <span className="text-[10px] opacity-80 font-mono">Routes to Vaidya Doctor</span>
                     </button>
                     <button
@@ -359,11 +359,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                       onClick={() => setPatientCareMode('allopathy')}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         patientCareMode === 'allopathy'
-                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold shadow-md'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                          ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#1F7A3D] font-bold shadow-md'
+                          : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                       }`}
                     >
-                      <span className="font-bold block text-slate-100">🩺 Allopathic OPD</span>
+                      <span className="font-bold block text-[#142618]">🩺 Allopathic OPD</span>
                       <span className="text-[10px] opacity-80 font-mono">Routes to MBBS Physician</span>
                     </button>
                   </div>
@@ -373,7 +373,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
               {selectedRole === 'doctor' && (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-bold block">
+                    <label className="text-[#33473A] font-bold block">
                       Select Doctor Specialization / OPD Department
                     </label>
                     <div className="grid grid-cols-2 gap-2 text-xs">
@@ -385,11 +385,11 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                         }}
                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                           docSpecialty === 'ayush'
-                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-bold shadow-md'
-                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                            ? 'bg-[#1F7A3D]/20 border-[#1F7A3D] text-[#1F7A3D] font-bold shadow-md'
+                            : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                         }`}
                       >
-                        <span className="font-bold block text-slate-100">🌿 AYUSH Ayurvedic OPD</span>
+                        <span className="font-bold block text-[#142618]">🌿 AYUSH Ayurvedic OPD</span>
                         <span className="text-[10px] opacity-80">Vaidya Suresh Sharma (BAMS/MD)</span>
                       </button>
                       <button
@@ -400,28 +400,28 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                         }}
                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                           docSpecialty === 'allopathy'
-                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold shadow-md'
-                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                            ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#1F7A3D] font-bold shadow-md'
+                            : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                         }`}
                       >
-                        <span className="font-bold block text-slate-100">🩺 Allopathic OPD</span>
+                        <span className="font-bold block text-[#142618]">🩺 Allopathic OPD</span>
                         <span className="text-[10px] opacity-80">Dr. R. K. Sharma (MBBS/MD)</span>
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-bold block">
+                    <label className="text-[#33473A] font-bold block">
                       Doctor License / Registration ID
                     </label>
                     <div className="relative">
-                      <Stethoscope className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                      <Stethoscope className="w-4 h-4 text-[#526857] absolute left-3 top-3" />
                       <input
                         type="text"
                         value={docId}
                         onChange={(e) => setDocId(e.target.value)}
                         placeholder="DOC-AIIA-48291"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
+                        className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl pl-9 pr-3 py-2.5 text-[#142618] font-mono focus:outline-none focus:border-[#59C749]"
                         required
                       />
                     </div>
@@ -431,17 +431,17 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
               {selectedRole === 'admin' && (
                 <div className="space-y-1.5">
-                  <label className="text-slate-300 font-bold block">
+                  <label className="text-[#33473A] font-bold block">
                     {t('login.passwordLabel')}
                   </label>
                   <div className="relative">
-                    <Key className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                    <Key className="w-4 h-4 text-[#526857] absolute left-3 top-3" />
                     <input
                       type="password"
                       value={adminPass}
                       onChange={(e) => setAdminPass(e.target.value)}
                       placeholder={t('login.passwordPlaceholder')}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
+                      className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl pl-9 pr-3 py-2.5 text-[#142618] font-mono focus:outline-none focus:border-[#59C749]"
                       required
                     />
                   </div>
@@ -450,7 +450,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
 
               <button
                 type="submit"
-                className="w-full py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer"
+                className="w-full py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] text-[#142618] font-extrabold text-xs rounded-xl shadow-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer"
               >
                 {selectedRole === 'patient' && patientMode === 'signup' 
                   ? '✨ Generate ABHA ID & Sign Up' 
@@ -459,9 +459,9 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
             </form>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+          <div className="pt-4 border-t border-[#F7F4E1] text-[11px] text-[#526857] flex items-center justify-between">
             <span>{t('app.title')}</span>
-            <span className="flex items-center gap-1 text-emerald-400 font-mono"><CheckCircle2 className="w-3.5 h-3.5" /> ABDM Compliant</span>
+            <span className="flex items-center gap-1 text-[#1F7A3D] font-mono"><CheckCircle2 className="w-3.5 h-3.5" /> ABDM Compliant</span>
           </div>
         </div>
       </div>

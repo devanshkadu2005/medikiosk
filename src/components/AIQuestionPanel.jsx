@@ -86,42 +86,42 @@ export default function AIQuestionPanel({
   };
 
   return (
-    <div className="bg-slate-950 border-2 border-teal-500/30 rounded-3xl p-5 md:p-6 shadow-2xl space-y-5">
-      <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-4">
+    <div className="bg-[#FFFDF1] border-2 border-[#59C749]/30 rounded-3xl p-5 md:p-6 shadow-2xl space-y-5">
+      <div className="flex items-center justify-between gap-4 border-b border-[#F7F4E1] pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-teal-400">
+          <div className="p-3 rounded-2xl bg-[#59C749]/10 border border-[#59C749]/30 text-[#245229]">
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-extrabold text-slate-100 text-base">AI Clinical Follow-up</h3>
-            <p className="text-xs text-slate-400">Local Ollama questioning from question {history.length + 5}</p>
+            <h3 className="font-extrabold text-[#142618] text-base">AI Clinical Follow-up</h3>
+            <p className="text-xs text-[#4E6552]">Local Ollama questioning from question {history.length + 5}</p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-300 font-mono text-xs font-bold border border-teal-500/30">
+        <span className="px-2.5 py-1 rounded-full bg-[#59C749]/10 text-[#1F7A3D] font-mono text-xs font-bold border border-[#59C749]/30">
           QWEN3:8B
         </span>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs">
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-[#9A6B10]/10 border border-[#9A6B10]/40 text-[#9A6B10] text-xs">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {error}
         </div>
       )}
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-teal-300">
+        <div className="flex items-center gap-2 text-sm text-[#1F7A3D]">
           <Loader2 className="w-4 h-4 animate-spin" /> Generating the next clinical question...
         </div>
       )}
 
       {complete ? (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-sm">
+        <div className="flex items-center gap-2 p-4 rounded-xl bg-[#1F7A3D]/10 border border-[#1F7A3D]/30 text-[#1F7A3D] text-sm">
           <CheckCircle2 className="w-5 h-5" /> Follow-up intake is complete.
         </div>
       ) : question && !loading && (
         <form onSubmit={submitAnswer} className="space-y-4">
-          <label className="block text-sm font-bold text-slate-100" htmlFor="ai-follow-up-answer">
+          <label className="block text-sm font-bold text-[#142618]" htmlFor="ai-follow-up-answer">
             {question.question_text}
           </label>
           <textarea
@@ -130,12 +130,12 @@ export default function AIQuestionPanel({
             onChange={(event) => setAnswer(event.target.value)}
             rows={3}
             placeholder="Describe your answer in your own words"
-            className="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-sm text-slate-100 outline-none focus:border-teal-400"
+            className="w-full rounded-xl bg-[#FFFFFF] border border-[#EFEAD5] p-3 text-sm text-[#142618] outline-none focus:border-[#4EBD3E]"
           />
           <button
             type="submit"
             disabled={!answer.trim()}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-400 text-slate-950 font-bold text-xs disabled:bg-slate-800 disabled:text-slate-500"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4EBD3E] text-[#142618] font-bold text-xs disabled:bg-[#F7F4E1] disabled:text-[#526857]"
           >
             <Send className="w-4 h-4" /> Save answer & continue
           </button>

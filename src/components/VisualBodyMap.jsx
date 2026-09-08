@@ -17,7 +17,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 50, y: 12,
       zoomClass: 'scale-[1.8] translate-y-[22%]',
       icon: 'Brain',
-      color: 'from-purple-500 to-indigo-500'
+      color: 'from-[#6B3FA0] to-indigo-500'
     },
     {
       id: 'throat_neck',
@@ -29,7 +29,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 50, y: 22,
       zoomClass: 'scale-[1.7] translate-y-[14%]',
       icon: 'Activity',
-      color: 'from-cyan-500 to-blue-500'
+      color: 'from-[#59C749] to-blue-500'
     },
     {
       id: 'chest_center',
@@ -42,7 +42,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       zoomClass: 'scale-[1.75] translate-y-[2%]',
       icon: 'Heart',
       isRedFlagZone: true,
-      color: 'from-rose-500 to-red-600'
+      color: 'from-[#A62139] to-[#A62139]'
     },
     {
       id: 'chest_left',
@@ -55,7 +55,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       zoomClass: 'scale-[1.75] translate-y-[2%]',
       icon: 'Heart',
       isRedFlagZone: true,
-      color: 'from-rose-500 to-red-500'
+      color: 'from-[#A62139] to-[#A62139]'
     },
     {
       id: 'chest_right',
@@ -67,7 +67,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 38, y: 36,
       zoomClass: 'scale-[1.75] translate-y-[2%]',
       icon: 'Activity',
-      color: 'from-teal-500 to-emerald-500'
+      color: 'from-[#59C749] to-[#1F7A3D]'
     },
     {
       id: 'abdomen_upper',
@@ -79,7 +79,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 50, y: 48,
       zoomClass: 'scale-[1.7] translate-y-[-10%]',
       icon: 'Activity',
-      color: 'from-amber-500 to-orange-500'
+      color: 'from-[#9A6B10] to-orange-500'
     },
     {
       id: 'abdomen_lower',
@@ -91,7 +91,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 50, y: 60,
       zoomClass: 'scale-[1.7] translate-y-[-20%]',
       icon: 'Activity',
-      color: 'from-amber-600 to-yellow-500'
+      color: 'from-[#9A6B10] to-yellow-500'
     },
     {
       id: 'joints_limbs',
@@ -103,7 +103,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       x: 25, y: 78,
       zoomClass: 'scale-[1.5] translate-y-[-32%]',
       icon: 'User',
-      color: 'from-blue-500 to-teal-400'
+      color: 'from-blue-500 to-[#4EBD3E]'
     },
     {
       id: 'back_lumbar',
@@ -116,7 +116,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
       zoomClass: 'scale-[1.7] translate-y-[-12%]',
       isBackOnly: true,
       icon: 'User',
-      color: 'from-indigo-500 to-purple-600'
+      color: 'from-indigo-500 to-[#6B3FA0]'
     }
   ];
 
@@ -135,23 +135,23 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
   };
 
   return (
-    <div className="bg-slate-950 border-2 border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+    <div className="bg-[#FFFDF1] border-2 border-[#F7F4E1] rounded-3xl p-5 shadow-2xl space-y-4">
       {/* Top Map Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F7F4E1]/80 pb-3">
         <div className="flex items-center gap-2">
-          <span className="p-2 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
+          <span className="p-2 rounded-xl bg-[#59C749]/10 text-[#245229] border border-[#59C749]/20">
             <Sparkles className="w-5 h-5" />
           </span>
           <div>
-            <h4 className="font-extrabold text-sm text-slate-100 flex items-center gap-2">
+            <h4 className="font-extrabold text-sm text-[#142618] flex items-center gap-2">
               {t('bodyMap.title')}
               {activeZone && (
-                <span className="px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 font-mono text-[10px] uppercase border border-teal-500/40 animate-pulse">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#59C749]/20 text-[#1F7A3D] font-mono text-[10px] uppercase border border-[#59C749]/40 animate-pulse">
                   🔍 ZOOMED: {t(`bodyMap.zones.${activeZone.id}.label`, activeZone.label).toUpperCase()}
                 </span>
               )}
             </h4>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#4E6552]">
               {t('bodyMap.subtitle')}
             </p>
           </div>
@@ -162,17 +162,17 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
           {selectedSite && (
             <button
               onClick={() => onSelectSite('')}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-bold transition-all border border-slate-700 flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1F7A3D] text-xs font-bold transition-all border border-[#EFEAD5] flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" /> {t('bodyMap.views.reset')}
             </button>
           )}
 
-          <div className="flex items-center p-1 bg-slate-900 rounded-xl border border-slate-800 text-xs">
+          <div className="flex items-center p-1 bg-[#FFFFFF] rounded-xl border border-[#F7F4E1] text-xs">
             <button
               onClick={() => setViewAngle('front')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                viewAngle === 'front' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-slate-200'
+                viewAngle === 'front' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
               {t('bodyMap.views.front')}
@@ -180,7 +180,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
             <button
               onClick={() => setViewAngle('back')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                viewAngle === 'back' ? 'bg-teal-500 text-slate-950 shadow' : 'text-slate-400 hover:text-slate-200'
+                viewAngle === 'back' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
               {t('bodyMap.views.back')}
@@ -191,11 +191,11 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         {/* Left: Graphic Human Body SVG Diagram with Smooth Zoom Animation (5 Cols) */}
-        <div className="md:col-span-5 relative flex items-center justify-center p-4 bg-slate-900/80 rounded-2xl border border-slate-800 overflow-hidden min-h-[380px] shadow-2xl">
+        <div className="md:col-span-5 relative flex items-center justify-center p-4 bg-[#FFFFFF]/80 rounded-2xl border border-[#F7F4E1] overflow-hidden min-h-[380px] shadow-2xl">
           {/* Zoom Overlay Status Badge */}
           {activeZone && (
-            <div className="absolute top-3 left-3 z-30 px-3 py-1 bg-slate-950/90 border border-teal-500/50 rounded-xl text-[11px] font-bold text-teal-300 shadow-xl flex items-center gap-1.5">
-              <ZoomIn className="w-3.5 h-3.5 text-teal-400 animate-spin" />
+            <div className="absolute top-3 left-3 z-30 px-3 py-1 bg-[#FFFDF1]/90 border border-[#59C749]/50 rounded-xl text-[11px] font-bold text-[#1F7A3D] shadow-xl flex items-center gap-1.5">
+              <ZoomIn className="w-3.5 h-3.5 text-[#245229] animate-spin" />
               <span>Target Region: {activeZone.label}</span>
             </div>
           )}
@@ -205,7 +205,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
             activeZone ? activeZone.zoomClass : 'scale-100 translate-y-0'
           }`}>
             {/* Human Body SVG Outline */}
-            <svg viewBox="0 0 200 400" className="w-full h-full text-slate-800 stroke-slate-700 fill-slate-900/90 drop-shadow-2xl">
+            <svg viewBox="0 0 200 400" className="w-full h-full text-[#245229] stroke-slate-700 fill-slate-900/90 drop-shadow-2xl">
               {/* Head */}
               <circle cx="100" cy="50" r="32" strokeWidth="2.5" className={selectedSite?.startsWith('head') ? 'fill-indigo-950/80 stroke-teal-400' : ''} />
               {/* Neck */}
@@ -234,17 +234,17 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
                 >
                   {/* Pulse Ring if Selected */}
                   {isSelected && (
-                    <span className="absolute inset-0 -m-3 rounded-full bg-teal-400/50 animate-ping" />
+                    <span className="absolute inset-0 -m-3 rounded-full bg-[#4EBD3E]/50 animate-ping" />
                   )}
 
                   {/* Node Button Icon */}
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center border-2 shadow-2xl transition-all ${
                       isSelected
-                        ? 'bg-gradient-to-tr from-teal-400 to-cyan-400 border-white text-slate-950 shadow-teal-500/80'
+                        ? 'bg-gradient-to-tr from-[#4EBD3E] to-[#4EBD3E] border-white text-[#142618] shadow-[#59C749]/80'
                         : zone.isRedFlagZone
-                        ? 'bg-rose-500/20 border-rose-500/70 text-rose-400 hover:bg-rose-500/40'
-                        : 'bg-slate-900/90 border-slate-700 text-slate-300 hover:border-teal-400'
+                        ? 'bg-[#A62139]/20 border-[#A62139]/70 text-[#A62139] hover:bg-[#A62139]/40'
+                        : 'bg-[#FFFFFF]/90 border-[#EFEAD5] text-[#33473A] hover:border-[#4EBD3E]'
                     }`}
                   >
                     {zone.icon === 'Heart' && <Heart className="w-5 h-5 fill-current" />}
@@ -260,7 +260,7 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
 
         {/* Right: Graphical Anatomical Region Selector Cards (7 Cols) */}
         <div className="md:col-span-7 space-y-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block mb-1">
             Tap Region to Focus Zoom & Launch Decision Cards:
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
@@ -272,30 +272,30 @@ export default function VisualBodyMap({ selectedSite, onSelectSite, onSelectCate
                   onClick={() => handleZoneClick(zone)}
                   className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden flex items-center justify-between ${
                     isSelected
-                      ? 'bg-gradient-to-br from-teal-500/30 via-slate-900 to-cyan-500/20 border-teal-400 shadow-xl shadow-teal-500/20 ring-2 ring-teal-400/40'
-                      : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900'
+                      ? 'bg-gradient-to-br from-[#59C749]/30 via-[#FFFFFF] to-[#59C749]/20 border-[#4EBD3E] shadow-xl shadow-[#59C749]/20 ring-2 ring-[#4EBD3E]/40'
+                      : 'bg-[#FFFFFF]/60 border-[#F7F4E1]/80 hover:border-[#EFEAD5] hover:bg-[#FFFFFF]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`p-2.5 rounded-xl bg-gradient-to-tr ${zone.color} text-slate-950 font-bold shadow-lg`}>
+                    <div className={`p-2.5 rounded-xl bg-gradient-to-tr ${zone.color} text-[#142618] font-bold shadow-lg`}>
                       {zone.icon === 'Heart' && <Heart className="w-5 h-5 stroke-[2.5]" />}
                       {zone.icon === 'Brain' && <Brain className="w-5 h-5 stroke-[2.5]" />}
                       {zone.icon === 'Activity' && <Activity className="w-5 h-5 stroke-[2.5]" />}
                       {zone.icon === 'User' && <User className="w-5 h-5 stroke-[2.5]" />}
                     </div>
                     <div>
-                      <h5 className="font-extrabold text-xs text-slate-100">{t(`bodyMap.zones.${zone.id}.label`, zone.label)}</h5>
-                      <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{t(`bodyMap.zones.${zone.id}.subtext`, zone.subtext)}</p>
+                      <h5 className="font-extrabold text-xs text-[#142618]">{t(`bodyMap.zones.${zone.id}.label`, zone.label)}</h5>
+                      <p className="text-[11px] text-[#4E6552] leading-tight mt-0.5">{t(`bodyMap.zones.${zone.id}.subtext`, zone.subtext)}</p>
                     </div>
                   </div>
 
                   {isSelected ? (
-                    <span className="px-2 py-1 rounded-lg bg-teal-400 text-slate-950 font-black text-[10px] uppercase flex items-center gap-1 shadow">
+                    <span className="px-2 py-1 rounded-lg bg-[#4EBD3E] text-[#142618] font-black text-[10px] uppercase flex items-center gap-1 shadow">
                       <CheckCircle2 className="w-3 h-3" /> ZOOMED
                     </span>
                   ) : (
                     zone.isRedFlagZone && (
-                      <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[9px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#A62139]/20 text-[#A62139] border border-[#A62139]/30 text-[9px] font-mono font-bold">
                         RED FLAG
                       </span>
                     )

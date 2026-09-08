@@ -61,23 +61,23 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#FFFDF1]/80 backdrop-blur-md animate-fadeIn">
+      <div className="bg-[#FFFFFF] border border-[#EFEAD5]/80 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Modal Header */}
-        <div className="p-5 bg-gradient-to-r from-teal-950/80 to-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-5 bg-gradient-to-r from-[#245229]/80 to-[#FFFFFF] border-b border-[#F7F4E1] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400">
+            <div className="w-10 h-10 rounded-xl bg-[#59C749]/20 border border-[#59C749]/40 flex items-center justify-center text-[#245229]">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+              <h3 className="text-base font-bold text-[#142618] flex items-center gap-2">
                 {t.title}
-                <span className="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-mono font-bold border border-teal-500/30">
+                <span className="px-2 py-0.5 rounded bg-[#59C749]/20 text-[#1F7A3D] text-[10px] font-mono font-bold border border-[#59C749]/30">
                   NHA v1.4
                 </span>
               </h3>
-              <p className="text-xs text-slate-400">{t.subtitle}</p>
+              <p className="text-xs text-[#4E6552]">{t.subtitle}</p>
             </div>
           </div>
 
@@ -85,14 +85,14 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
             {/* Bilingual Toggle */}
             <button
               onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-slate-700 flex items-center gap-1.5 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-[#F7F4E1] hover:bg-[#EFEAD5] text-xs font-semibold text-[#1F7A3D] border border-[#EFEAD5] flex items-center gap-1.5 transition-colors"
             >
               <Globe className="w-3.5 h-3.5" />
               {lang === 'en' ? 'हिन्दी में पढ़ें' : 'Read in English'}
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-[#4E6552] hover:text-white hover:bg-[#F7F4E1] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -103,52 +103,52 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
         <div className="p-6 overflow-y-auto space-y-4 text-xs">
           
           {/* Regulatory Badges */}
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-slate-300">
-            <span className="flex items-center gap-2 font-mono text-emerald-400">
+          <div className="p-3 rounded-xl bg-[#FFFDF1]/70 border border-[#F7F4E1] flex items-center justify-between text-[#33473A]">
+            <span className="flex items-center gap-2 font-mono text-[#1F7A3D]">
               <Lock className="w-3.5 h-3.5" /> {t.regulation}
             </span>
-            <span className="font-mono text-slate-400">
-              Aadhaar: <strong className="text-slate-200">{t.maskedAadhaar}</strong>
+            <span className="font-mono text-[#4E6552]">
+              Aadhaar: <strong className="text-[#1D2E20]">{t.maskedAadhaar}</strong>
             </span>
           </div>
 
           {/* Consent Clauses */}
           <div className="space-y-3">
-            <div className="p-3.5 rounded-xl bg-slate-950/40 border border-slate-800/80 space-y-1">
-              <h4 className="font-bold text-teal-300 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-teal-400" />
+            <div className="p-3.5 rounded-xl bg-[#FFFDF1]/40 border border-[#F7F4E1]/80 space-y-1">
+              <h4 className="font-bold text-[#1F7A3D] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#245229]" />
                 1. {t.point1_title}
               </h4>
-              <p className="text-slate-400 leading-relaxed pl-6">{t.point1_desc}</p>
+              <p className="text-[#4E6552] leading-relaxed pl-6">{t.point1_desc}</p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-950/40 border border-slate-800/80 space-y-1">
-              <h4 className="font-bold text-teal-300 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-teal-400" />
+            <div className="p-3.5 rounded-xl bg-[#FFFDF1]/40 border border-[#F7F4E1]/80 space-y-1">
+              <h4 className="font-bold text-[#1F7A3D] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#245229]" />
                 2. {t.point2_title}
               </h4>
-              <p className="text-slate-400 leading-relaxed pl-6">{t.point2_desc}</p>
+              <p className="text-[#4E6552] leading-relaxed pl-6">{t.point2_desc}</p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-950/40 border border-slate-800/80 space-y-1">
-              <h4 className="font-bold text-teal-300 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-teal-400" />
+            <div className="p-3.5 rounded-xl bg-[#FFFDF1]/40 border border-[#F7F4E1]/80 space-y-1">
+              <h4 className="font-bold text-[#1F7A3D] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#245229]" />
                 3. {t.point3_title}
               </h4>
-              <p className="text-slate-400 leading-relaxed pl-6">{t.point3_desc}</p>
+              <p className="text-[#4E6552] leading-relaxed pl-6">{t.point3_desc}</p>
             </div>
           </div>
 
           {/* Explicit Confirmation Checkboxes */}
-          <div className="pt-3 border-t border-slate-800 space-y-3">
+          <div className="pt-3 border-t border-[#F7F4E1] space-y-3">
             <label className="flex items-start gap-3 cursor-pointer select-none group">
               <input
                 type="checkbox"
                 checked={agreedTerms}
                 onChange={e => setAgreedTerms(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500"
+                className="mt-0.5 w-4 h-4 rounded border-[#EFEAD5] bg-[#FFFDF1] text-[#245229] focus:ring-[#59C749]"
               />
-              <span className="text-slate-300 group-hover:text-white leading-tight">
+              <span className="text-[#33473A] group-hover:text-white leading-tight">
                 {t.term1}
               </span>
             </label>
@@ -158,9 +158,9 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
                 type="checkbox"
                 checked={agreedShare}
                 onChange={e => setAgreedShare(e.target.checked)}
-                className="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500"
+                className="mt-0.5 w-4 h-4 rounded border-[#EFEAD5] bg-[#FFFDF1] text-[#245229] focus:ring-[#59C749]"
               />
-              <span className="text-slate-300 group-hover:text-white leading-tight">
+              <span className="text-[#33473A] group-hover:text-white leading-tight">
                 {t.term2}
               </span>
             </label>
@@ -168,11 +168,11 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between">
+        <div className="p-4 bg-[#FFFDF1] border-t border-[#F7F4E1] flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold transition-colors"
+            className="px-4 py-2.5 rounded-xl border border-[#EFEAD5] hover:bg-[#F7F4E1] text-[#4E6552] hover:text-white text-xs font-semibold transition-colors"
           >
             {t.declineBtn}
           </button>
@@ -183,8 +183,8 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
             onClick={handleConfirm}
             className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
               canProceed
-                ? 'bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 shadow-lg shadow-teal-500/20 cursor-pointer'
-                : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
+                ? 'bg-gradient-to-r from-[#59C749] to-[#1F7A3D] hover:from-[#4EBD3E] hover:to-[#1F7A3D] text-[#142618] shadow-lg shadow-[#59C749]/20 cursor-pointer'
+                : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed border border-[#EFEAD5]/50'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />

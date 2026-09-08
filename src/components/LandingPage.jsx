@@ -201,7 +201,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
                   </div>
                   <div className="p-2.5 rounded-lg bg-white border border-[#EAE6D2] flex justify-between">
                     <span className="text-[#697E6D]">Severity Score:</span>
-                    <strong className="text-amber-700">8 / 10 Pain Scale</strong>
+                    <strong className="text-[#7A5108]">8 / 10 Pain Scale</strong>
                   </div>
                 </div>
               </div>
@@ -213,10 +213,10 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
                     <span className="font-bold text-xs text-[#142618] uppercase tracking-wider">
                       OPD Routing Status
                     </span>
-                    <span className="text-xs text-rose-700 font-bold">Priority Triage</span>
+                    <span className="text-xs text-[#7A1829] font-bold">Priority Triage</span>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                  <div className="p-3 rounded-lg bg-[#F9E7EA] border border-[#A62139] text-xs text-[#7A1829] space-y-1">
                     <span className="font-bold block">Cardiovascular Red Flag Detected</span>
                     <p className="text-[11px] leading-relaxed">
                       Encounter flagged for priority physician evaluation. Bypasses general waiting queue.
@@ -454,7 +454,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white max-w-2xl mx-auto">
             Ready to Streamline Your Clinical Intake?
           </h2>
-          <p className="text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm text-[#33473A] max-w-xl mx-auto leading-relaxed">
             Experience the interactive kiosk intake system with simulated hardware vitals or access the physician OPD consultation queue.
           </p>
           <div className="flex flex-wrap justify-center gap-3.5 pt-2">
@@ -478,7 +478,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
       {/* ------------------------------------------------------------- */}
       {/* 7. REFINED PLATFORM FOOTER                                    */}
       {/* ------------------------------------------------------------- */}
-      <footer className="bg-[#101F13] text-slate-400 py-12 px-6 lg:px-16 border-t border-[#233A29] text-xs">
+      <footer className="bg-[#101F13] text-[#4E6552] py-12 px-6 lg:px-16 border-t border-[#233A29] text-xs">
         <div className="max-w-7xl mx-auto space-y-8">
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -489,14 +489,14 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
                 </div>
                 <span className="font-bold text-base text-white">MediKiosk</span>
               </div>
-              <p className="text-slate-400 text-xs max-w-md leading-relaxed">
+              <p className="text-[#4E6552] text-xs max-w-md leading-relaxed">
                 Integrated Clinical Intake & Vitals Platform designed for primary health centers and hospital outpatient departments.
               </p>
             </div>
 
             <div className="space-y-2">
               <h5 className="font-bold text-white text-xs uppercase tracking-wider">Navigation</h5>
-              <ul className="space-y-1.5 text-slate-400">
+              <ul className="space-y-1.5 text-[#4E6552]">
                 <li><button onClick={onLaunchKiosk} className="hover:text-white transition-colors cursor-pointer">Patient Intake Portal</button></li>
                 <li><button onClick={onLaunchDoctor} className="hover:text-white transition-colors cursor-pointer">Doctor OPD Consultation</button></li>
               </ul>
@@ -504,7 +504,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
 
             <div className="space-y-2">
               <h5 className="font-bold text-white text-xs uppercase tracking-wider">Regulatory Standards</h5>
-              <ul className="space-y-1.5 text-slate-400">
+              <ul className="space-y-1.5 text-[#4E6552]">
                 <li>Digital Personal Data Protection Act 2023</li>
                 <li>HL7 FHIR R4 Health Records Exchange</li>
                 <li>Ayushman Bharat Digital Mission (ABDM)</li>
@@ -512,7 +512,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-[#233A29] flex flex-wrap items-center justify-between gap-3 text-slate-500">
+          <div className="pt-6 border-t border-[#233A29] flex flex-wrap items-center justify-between gap-3 text-[#526857]">
             <span>© 2026 MediKiosk Platform. All rights reserved.</span>
             <div className="flex items-center gap-4">
               <span>Privacy Policy</span>
