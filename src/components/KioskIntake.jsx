@@ -16,7 +16,7 @@ import AIQuestionPanel from './AIQuestionPanel';
 import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
 
-export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser }) {
+export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser, careTrack }) {
   const isHindi = language === 'hi';
   // Step State: 1 = Patient Auth / Sign Up, 2 = Multimodal Voice & Touch Intake, 3 = Medical Document OCR, 4 = Review & Submit
   const [step, setStep] = useState(initialStep);
@@ -60,8 +60,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     preferred_language: language || 'en'
   });
 
-  // Clinical Intake Mode: 'allopathy' | 'ayush'
-  const [careMode, setCareMode] = useState(currentUser?.careMode || 'ayush');
+  // Clinical Intake Mode: 'allopathy' | 'ayush' — locked in by App.jsx from the
+  // URL track (or the logged-in patient's own account) before this component
+  // ever mounts, so it's a plain derived const, not editable state: there is no
+  // in-form toggle any more, the track was decided by which kiosk URL got hit.
+  const careMode = careTrack || currentUser?.careMode || 'ayush';
 
   // ─── FIXED Q1: Chief Complaint ────────────────────────────────────────────
   // Must be answered before ANY downstream logic (body map, category detection,
@@ -462,28 +465,17 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               {/* Patient Quick Details & Care Mode */}
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">Select Care Specialty</label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => setCareMode('allopathy')}
-                      className={`p-3 rounded-xl border text-xs text-left font-bold transition-all ${
-                        careMode === 'allopathy'
-                          ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#1F7A3D] shadow'
-                          : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552]'
-                      }`}
-                    >
-                      🏥 Allopathy (Modern Medicine)
-                    </button>
-                    <button
-                      onClick={() => setCareMode('ayush')}
-                      className={`p-3 rounded-xl border text-xs text-left font-bold transition-all ${
-                        careMode === 'ayush'
-                          ? 'bg-[#9A6B10]/20 border-[#9A6B10] text-[#9A6B10] shadow'
-                          : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552]'
-                      }`}
-                    >
-                      🌿 AYUSH (Ayurveda OPD)
-                    </button>
+                  {/* No longer a toggle — the track was decided by which kiosk URL
+                      (or logged-in account) got here, before this screen ever
+                      mounted. A locked badge confirms the choice instead of
+                      offering one that would just contradict the URL. */}
+                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">Care Specialty</label>
+                  <div className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                    careMode === 'ayush'
+                      ? 'bg-[#1F7A3D]/10 border-[#1F7A3D]/40 text-[#1F7A3D]'
+                      : 'bg-[#1D6FA5]/10 border-[#1D6FA5]/40 text-[#155A87]'
+                  }`}>
+                    {careMode === 'ayush' ? '🌿 Ayurveda OPD' : '🏥 Allopathy (Modern Medicine)'}
                   </div>
                 </div>
 

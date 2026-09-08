@@ -152,7 +152,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                   ? 'bg-[#1F7A3D]/20 text-[#1F7A3D] border-[#1F7A3D]/40'
                   : 'bg-[#59C749]/20 text-[#1F7A3D] border-[#59C749]/40'
               }`}>
-                {careMode === 'ayush' ? '🌿 AYUSH Ayurvedic OPD Mode' : '🩺 Allopathic OPD Mode'}
+                {careMode === 'ayush' ? '🌿 Ayurveda OPD Mode' : '🩺 Allopathic OPD Mode'}
               </span>
               <button
                 onClick={() => {
@@ -162,7 +162,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                 }}
                 className="text-[11px] font-bold text-[#4E6552] hover:text-[#1F7A3D] underline underline-offset-2 cursor-pointer transition-colors"
               >
-                Switch to {careMode === 'ayush' ? '🩺 Allopathy' : '🌿 AYUSH'}
+                Switch to {careMode === 'ayush' ? '🩺 Allopathy' : '🌿 Ayurveda'}
               </button>
             </div>
           </div>
@@ -197,12 +197,12 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
               <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 ${
                 careMode === 'ayush' ? 'text-[#1F7A3D]' : 'text-[#245229]'
               }`}>
-                <ShieldCheck className="w-4 h-4" /> {careMode === 'ayush' ? 'AYUSH Health Card (AIIA)' : 'Ayushman Bharat Health Card'}
+                <ShieldCheck className="w-4 h-4" /> {careMode === 'ayush' ? 'Ayurveda Health Card (AIIA)' : 'Ayushman Bharat Health Card'}
               </span>
               <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
                 careMode === 'ayush' ? 'bg-[#1F7A3D]/10 text-[#1F7A3D]' : 'bg-[#59C749]/10 text-[#1F7A3D]'
               }`}>
-                {careMode === 'ayush' ? 'AYUSH PHR' : 'ABDM PHR'}
+                {careMode === 'ayush' ? 'Ayurveda PHR' : 'ABDM PHR'}
               </span>
             </div>
 

@@ -13,10 +13,22 @@ import { hardwareAdapter } from './services/hardwareAdapter';
 const getRoleFromPath = (path) => {
   const p = (path || '').toLowerCase().replace(/\/+$/, '') || '/';
   if (p === '/doctor' || p === '/opd') return 'doctor';
-  if (p === '/patient' || p === '/kiosk') return 'patient';
+  if (p.startsWith('/patient') || p.startsWith('/kiosk')) return 'patient';
   if (p === '/admin') return 'admin';
   if (p === '/login') return 'login';
   return 'landing'; // Default root '/'
+};
+
+// URL Path to Care Track Resolver — lets a physical kiosk boot straight into its
+// own track (e.g. /patient/ayurveda) instead of always landing on a picker.
+// 'ayush' is the wire value used everywhere else (careMode, specialty, backend
+// VALID_FIELDS); the URL segment reads "ayurveda" to match the relabeled UI text.
+const getTrackFromPath = (path) => {
+  const p = (path || '').toLowerCase().replace(/\/+$/, '');
+  const segment = p.split('/')[2]; // '/patient/<segment>' or '/kiosk/<segment>'
+  if (segment === 'ayurveda' || segment === 'ayush') return 'ayush';
+  if (segment === 'allopathy') return 'allopathy';
+  return null;
 };
 
 export default function App() {
@@ -27,6 +39,9 @@ export default function App() {
   const [activeRole, setActiveRole] = useState(initialRole);
   const [patientSubView, setPatientSubView] = useState(initialRole === 'patient' ? 'kiosk' : 'dashboard');
   const [kioskInitialStep, setKioskInitialStep] = useState(1);
+  // Care track locked in from the URL (e.g. /patient/ayurveda) — null when the
+  // patient arrived at a bare /patient with no track segment yet.
+  const [careTrack, setCareTrack] = useState(getTrackFromPath(window.location.pathname));
   // currentUser default shape is ours: KioskIntake, PatientDashboard and Header all
   // read currentUser?.abha_id / age / gender / phone / blood_group before a real
   // login overwrites this object. Rohan's minimal {name, role} would leave those
@@ -51,6 +66,7 @@ export default function App() {
       window.history.pushState({}, '', path);
     }
     setActiveRole(role);
+    setCareTrack(getTrackFromPath(path));
     if (role === 'patient') {
       setPatientSubView('kiosk');
       setKioskInitialStep(1);
@@ -62,6 +78,7 @@ export default function App() {
     const handlePopState = () => {
       const role = getRoleFromPath(window.location.pathname);
       setActiveRole(role);
+      setCareTrack(getTrackFromPath(window.location.pathname));
       if (role === 'patient') {
         setPatientSubView('kiosk');
       }
@@ -244,6 +261,34 @@ export default function App() {
               currentUser={currentUser}
               language={language}
             />
+          ) : (!careTrack && !currentUser?.careMode) ? (
+            // Walk-up kiosk with no track in the URL and no logged-in patient
+            // whose account already carries one — ask once, then lock it into
+            // the URL so this exact kiosk always reopens into the same track.
+            <div className="max-w-3xl mx-auto px-4 space-y-6 text-center py-8">
+              <div>
+                <h2 className="font-extrabold text-2xl text-[#142618]">Select Care Specialty</h2>
+                <p className="text-sm text-[#4E6552] mt-1">Choose the OPD track for this intake</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  onClick={() => navigateTo('/patient/ayurveda', 'patient')}
+                  className="p-8 rounded-2xl border-2 border-[#1F7A3D]/30 bg-[#FFFFFF] hover:bg-[#1F7A3D]/10 hover:border-[#1F7A3D] transition-all shadow-xl text-left"
+                >
+                  <span className="text-3xl block mb-2">🌿</span>
+                  <span className="font-extrabold text-lg text-[#1F7A3D] block">Ayurveda OPD</span>
+                  <span className="text-xs text-[#4E6552]">Prakriti, Agni & Koshtha Pariksha with a Vaidya</span>
+                </button>
+                <button
+                  onClick={() => navigateTo('/patient/allopathy', 'patient')}
+                  className="p-8 rounded-2xl border-2 border-[#1D6FA5]/30 bg-[#FFFFFF] hover:bg-[#1D6FA5]/10 hover:border-[#1D6FA5] transition-all shadow-xl text-left"
+                >
+                  <span className="text-3xl block mb-2">🩺</span>
+                  <span className="font-extrabold text-lg text-[#155A87] block">Allopathy OPD</span>
+                  <span className="text-xs text-[#4E6552]">SOCRATES symptom intake with an MBBS physician</span>
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="max-w-7xl mx-auto px-4 flex justify-between items-center">
@@ -263,6 +308,7 @@ export default function App() {
                 isDoctorAvailable={isDoctorAvailable}
                 opdSessionNumber={opdSessionNumber}
                 currentUser={currentUser}
+                careTrack={careTrack || currentUser?.careMode || 'ayush'}
               />
             </div>
           )
