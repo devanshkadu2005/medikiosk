@@ -47,7 +47,7 @@ export default function Header({
         <span className={`flex items-center gap-1.5 px-3 py-1 border text-xs font-bold rounded-full ${
           isAyush ? 'bg-[#1F7A3D]/10 border-[#1F7A3D]/30 text-[#1F7A3D]' : 'bg-[#1D6FA5]/10 border-[#1D6FA5]/30 text-[#155A87]'
         }`}>
-          <Stethoscope className="w-3.5 h-3.5" /> {isAyush ? '🌿 AYUSH Vaidya OPD' : '🩺 Allopathy OPD'}: {currentUser?.name || 'Doctor'}
+          <Stethoscope className="w-3.5 h-3.5" /> {isAyush ? '🌿 Ayurveda Vaidya OPD' : '🩺 Allopathy OPD'}: {currentUser?.name || 'Doctor'}
         </span>
       );
     }

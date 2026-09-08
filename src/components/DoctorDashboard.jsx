@@ -270,7 +270,7 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
                 deptFilter === 'ayush' ? 'bg-[#1F7A3D] text-white shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
               }`}
             >
-              🌿 AYUSH Queue
+              🌿 Ayurveda Queue
             </button>
             <button
               onClick={() => setDeptFilter('allopathy')}
@@ -295,7 +295,7 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
 
           <div className="flex items-center justify-between border-b border-[#F7F4E1] pb-3">
             <h3 className="font-bold text-sm text-[#1D2E20] flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#245229]" /> {deptFilter === 'ayush' ? '🌿 AYUSH OPD Queue' : deptFilter === 'allopathy' ? '🩺 Allopathy OPD Queue' : 'OPD Live Queue'}
+              <Clock className="w-4 h-4 text-[#245229]" /> {deptFilter === 'ayush' ? '🌿 Ayurveda OPD Queue' : deptFilter === 'allopathy' ? '🩺 Allopathy OPD Queue' : 'OPD Live Queue'}
             </h3>
 
             <div className="flex items-center p-1 bg-[#FFFDF1] rounded-lg border border-[#F7F4E1] text-[10px]">

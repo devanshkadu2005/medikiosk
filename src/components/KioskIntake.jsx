@@ -807,7 +807,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   <span className="p-1.5 rounded-lg bg-[#9A6B10]/20 text-[#9A6B10]">
                     <Feather className="w-4 h-4" />
                   </span>
-                  <h4 className="font-bold text-xs text-[#142618]">AYUSH Wellness</h4>
+                  <h4 className="font-bold text-xs text-[#142618]">Ayurveda Wellness</h4>
                 </div>
                 <p className="text-xs text-[#4E6552]">Prakriti assessment, Agni evaluation & Ayurvedic counseling.</p>
               </button>
@@ -886,11 +886,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   the duplicate modal it used to live inside. */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 {(careMode === 'ayush' ? [
-                  { id: 'ayush_wellness', label: '🌿 AYUSH Prakriti & Tridosha' },
+                  { id: 'ayush_wellness', label: '🌿 Ayurveda Prakriti & Tridosha' },
                   { id: 'fever', label: 'Jwara (Fever & Infection)' },
                   { id: 'abdominal', label: 'Annavaha Srotas (Agni & Digestion)' },
                   { id: 'respiratory', label: 'Pranavaha Srotas (Cough & Breath)' },
-                  { id: 'routine_checkup', label: 'Routine AYUSH OPD Checkup' }
+                  { id: 'routine_checkup', label: 'Routine Ayurveda OPD Checkup' }
                 ] : [
                   { id: 'chest_pain', label: 'Chest Pain / Heart' },
                   { id: 'fever', label: 'Fever & Infection' },
@@ -1181,7 +1181,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
             <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-3 md:col-span-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider">SOCRATES / AYUSH Intake Summary</h4>
+                <h4 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider">SOCRATES / Ayurveda Intake Summary</h4>
                 <span className="text-xs text-[#59C749] font-medium capitalize">{careMode} Care Mode</span>
               </div>
 

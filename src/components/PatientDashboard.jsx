@@ -53,13 +53,13 @@ export default function PatientDashboard({
     const medsStr = (enc.scannedDoc?.medications || []).map(m => `${m.name} ${m.dosage}`).join(', ') || 'None';
 
     const recordText = isAyush ? `=====================================================
-ALL INDIA INSTITUTE OF AYURVEDA (AIIA) - AYUSH PHR RECORD
+ALL INDIA INSTITUTE OF AYURVEDA (AIIA) - AYURVEDA PHR RECORD
 -----------------------------------------------------
 PATIENT IDENTIFICATION:
 Full Name: ${enc.patient?.full_name || patientProfile.full_name}
 ABHA ID: ${enc.patient?.abha_id || patientProfile.abha_id}
 Age/Gender: ${enc.patient?.age || patientProfile.age} Yrs / ${enc.patient?.gender || patientProfile.gender}
-Treatment System: 🌿 AYUSH Ayurvedic OPD
+Treatment System: 🌿 Ayurveda OPD
 
 5-STEP AYURVEDIC DIAGNOSTIC & TREATMENT PROTOCOL:
 -----------------------------------------------------
@@ -72,7 +72,7 @@ Step 5 [Chikitsa & Panchakarma]: Deepana-Pachana, Shamana & Shodhana Plan
 AYURVEDIC ENCOUNTER SUMMARY:
 Encounter ID: ${enc.id}
 Visit Date/Time: ${enc.timestamp || new Date().toLocaleString()}
-Visit Category: ${enc.symptomCategory || 'AYUSH Wellness & Chikitsa'}
+Visit Category: ${enc.symptomCategory || 'Ayurveda Wellness & Chikitsa'}
 Assigned Physician: Vaidya Suresh Sharma, BAMS, MD (Ayurveda)
 
 NADI & TELEMETRY PARAMETERS:
@@ -85,9 +85,9 @@ Diagnoses: ${pastHistoryStr}
 Prescribed Formulations: ${medsStr}
 
 VAIDYA CONSULTATION & PATHYA-APATHYA ADVICE:
-${enc.doctor_notes || 'Patient evaluated following 5-Step AYUSH Protocol. Prescribed Deepana-Pachana, Shamana herbal formulations & Sattvic Ahara.'}
+${enc.doctor_notes || 'Patient evaluated following 5-Step Ayurveda Protocol. Prescribed Deepana-Pachana, Shamana herbal formulations & Sattvic Ahara.'}
 
-Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY VAIDYA DOCTOR' : 'IN AYUSH OPD QUEUE'}
+Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY VAIDYA DOCTOR' : 'IN AYURVEDA OPD QUEUE'}
 =====================================================` : `=====================================================
 AIIA GOVERNMENT HOSPITAL - PATIENT PERSONAL HEALTH RECORD (PHR)
 -----------------------------------------------------

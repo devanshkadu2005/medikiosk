@@ -46,7 +46,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
         };
         patientStore.savePatient(patientRecord);
         setSavedPatients(patientStore.getPatients());
-        alert(`🎉 ABHA Account Created Successfully!\n\nYour ABHA ID: ${fakeAbhaId}\nPatient Name: ${patientRecord.name}\nTreatment System: ${patientCareMode === 'ayush' ? '🌿 AYUSH Ayurvedic OPD' : '🩺 Allopathic OPD'}\n\nPlease save your ABHA ID or Mobile Number. You can use it to log in again anytime!`);
+        alert(`🎉 ABHA Account Created Successfully!\n\nYour ABHA ID: ${fakeAbhaId}\nPatient Name: ${patientRecord.name}\nTreatment System: ${patientCareMode === 'ayush' ? '🌿 Ayurveda OPD' : '🩺 Allopathic OPD'}\n\nPlease save your ABHA ID or Mobile Number. You can use it to log in again anytime!`);
         onLogin('patient', patientRecord);
       } else {
         const found = patientStore.findPatient(abhaOrPhone);
@@ -76,7 +76,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
         name: isAyush ? 'Vaidya Suresh Sharma' : 'Dr. R. K. Sharma',
         doc_id: docId || (isAyush ? 'DOC-AYUSH-8821' : 'DOC-AIIA-48291'),
         specialty: docSpecialty,
-        role: isAyush ? 'AYUSH Ayurvedic Vaidya' : 'Allopathic OPD Physician'
+        role: isAyush ? 'Ayurveda Vaidya' : 'Allopathic OPD Physician'
       });
     } else if (selectedRole === 'admin') {
       onLogin('admin', { name: 'Hospital System Administrator', role: 'System Admin' });
@@ -351,7 +351,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                           : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                       }`}
                     >
-                      <span className="font-bold block text-[#142618]">🌿 AYUSH Ayurvedic OPD</span>
+                      <span className="font-bold block text-[#142618]">🌿 Ayurveda OPD</span>
                       <span className="text-[10px] opacity-80 font-mono">Routes to Vaidya Doctor</span>
                     </button>
                     <button
@@ -389,7 +389,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                             : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#4E6552] hover:border-[#EFEAD5]'
                         }`}
                       >
-                        <span className="font-bold block text-[#142618]">🌿 AYUSH Ayurvedic OPD</span>
+                        <span className="font-bold block text-[#142618]">🌿 Ayurveda OPD</span>
                         <span className="text-[10px] opacity-80">Vaidya Suresh Sharma (BAMS/MD)</span>
                       </button>
                       <button
