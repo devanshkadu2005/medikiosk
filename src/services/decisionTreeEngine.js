@@ -20,55 +20,55 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'chest_character',
-        title: 'Step 1: What is the exact sensation of the chest discomfort?',
-        title_hi: 'चरण 1: सीने में दर्द की सही अनुभूति क्या है?',
-        subtitle: 'Select primary character of chest pain',
-        subtitle_hi: 'सीने में दर्द के प्राथमिक प्रकार का चयन करें',
+        title: 'What does the pain feel like?',
+        title_hi: 'दर्द कैसा महसूस होता है?',
+        subtitle: 'Pick the one that matches best',
+        subtitle_hi: 'जो सबसे सही लगे उसे चुनें',
         options: [
-          { id: 'crushing_pressure', label: 'Crushing Heavy Pressure / Tight Band / Heavy Weight', label_hi: 'दबाव भरा भारीपन / कसता हुआ बैंड / भारी वजन महसूस होना', icon: 'Heart', isRedFlag: true, weight: { acs: 40, gerd: 5, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'sharp_stabbing', label: 'Sharp Stabbing / Knife-like Pain', label_hi: 'तेज चुभन वाला / चाकू जैसा तेज दर्द', icon: 'Activity', weight: { acs: 10, gerd: 10, pleuritic: 40, musculoskeletal: 25 } },
-          { id: 'substernal_burning', label: 'Substernal Burning / Acid Reflux / Heartburn', label_hi: 'सीने के बीच में जलन / एसिड रिफ्लक्स / एसिडिटी', icon: 'Flame', weight: { acs: 10, gerd: 50, pleuritic: 5, musculoskeletal: 5 } },
-          { id: 'chest_wall_soreness', label: 'Localized Tenderness / Pain When Pressing Chest Wall', label_hi: 'सीने की दीवार को दबाने पर दर्द / मांसपेशियों का खिंचाव', icon: 'User', weight: { acs: 0, gerd: 5, pleuritic: 15, musculoskeletal: 60 } }
+          { id: 'crushing_pressure', label: 'Heavy pressure or tightness, like something is sitting on my chest', label_hi: 'भारी दबाव या जकड़न, जैसे सीने पर कुछ रखा हो', icon: 'Heart', isRedFlag: true, weight: { acs: 40, gerd: 5, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'sharp_stabbing', label: 'A sharp, stabbing pain', label_hi: 'तेज चुभने वाला दर्द', icon: 'Activity', weight: { acs: 10, gerd: 10, pleuritic: 40, musculoskeletal: 25 } },
+          { id: 'substernal_burning', label: 'A burning feeling in the middle of my chest, like heartburn', label_hi: 'सीने के बीच में जलन, जैसे एसिडिटी होती है', icon: 'Flame', weight: { acs: 10, gerd: 50, pleuritic: 5, musculoskeletal: 5 } },
+          { id: 'chest_wall_soreness', label: 'Sore or tender when I press on my chest', label_hi: 'सीने को दबाने पर दर्द या दुखन होती है', icon: 'User', weight: { acs: 0, gerd: 5, pleuritic: 15, musculoskeletal: 60 } }
         ]
       },
       {
         id: 'chest_radiation',
-        title: 'Step 2: Does the chest pain spread (radiate) to other body areas?',
-        title_hi: 'चरण 2: क्या सीने का दर्द शरीर के अन्य हिस्सों में फैलता है?',
-        subtitle: 'Check for radiation patterns characteristic of myocardial ischemia',
-        subtitle_hi: 'हृदय घात (मायोकार्डियल इस्किमिया) के लक्षणों की जांच करें',
+        title: 'Does the pain spread anywhere else?',
+        title_hi: 'क्या दर्द शरीर के किसी और हिस्से में फैलता है?',
+        subtitle: 'Point to where else you feel it',
+        subtitle_hi: 'बताएं कि और कहाँ महसूस होता है',
         options: [
-          { id: 'rad_arm_jaw_neck', label: 'Radiates to Left Arm, Shoulder, Jaw, or Neck', label_hi: 'बायें हाथ, कंधे, जबड़े या गर्दन की तरफ फैलता है', icon: 'ShieldAlert', isRedFlag: true, weight: { acs: 45, gerd: 0, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'rad_back', label: 'Radiates straight through to the Upper Back / Interscapular area', label_hi: 'पीछे पीठ / कंधों के बीच सीधे फैलता है', icon: 'AlertTriangle', isRedFlag: true, weight: { acs: 25, gerd: 10, pleuritic: 10, musculoskeletal: 10 } },
-          { id: 'rad_epigastric', label: 'Spreads down towards Upper Stomach / Epigastrium', label_hi: 'ऊपरी पेट की तरफ नीचे फैलता है', icon: 'Activity', weight: { acs: 20, gerd: 35, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'rad_none', label: 'Does NOT spread (Stays localized in one small spot)', label_hi: 'कही नहीं फैलता (एक ही स्थान पर सीमित रहता है)', icon: 'CheckCircle2', weight: { acs: 0, gerd: 10, pleuritic: 20, musculoskeletal: 30 } }
+          { id: 'rad_arm_jaw_neck', label: 'Spreads to my left arm, shoulder, jaw, or neck', label_hi: 'बायें हाथ, कंधे, जबड़े या गर्दन की तरफ फैलता है', icon: 'ShieldAlert', isRedFlag: true, weight: { acs: 45, gerd: 0, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'rad_back', label: 'Spreads straight through to my back, between the shoulder blades', label_hi: 'पीठ में, कंधों के बीच सीधे फैलता है', icon: 'AlertTriangle', isRedFlag: true, weight: { acs: 25, gerd: 10, pleuritic: 10, musculoskeletal: 10 } },
+          { id: 'rad_epigastric', label: 'Spreads down to my upper stomach', label_hi: 'नीचे ऊपरी पेट की तरफ फैलता है', icon: 'Activity', weight: { acs: 20, gerd: 35, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'rad_none', label: 'Stays in one place, does not spread', label_hi: 'एक ही जगह रहता है, कहीं फैलता नहीं', icon: 'CheckCircle2', weight: { acs: 0, gerd: 10, pleuritic: 20, musculoskeletal: 30 } }
         ]
       },
       {
         id: 'chest_triggers',
-        title: 'Step 3: What worsens or triggers the chest pain?',
-        title_hi: 'चरण 3: किस गतिविधि से दर्द बढ़ता या ट्रिगर होता है?',
-        subtitle: 'Aggravating and relieving factor evaluation',
-        subtitle_hi: 'दर्द को बढ़ाने और घटाने वाले कारकों का मूल्यांकन',
+        title: 'What brings it on or makes it worse?',
+        title_hi: 'कौन सी चीज़ इसे बढ़ाती है या शुरू करती है?',
+        subtitle: 'Pick everything that fits',
+        subtitle_hi: 'जो भी लागू हो वह चुनें',
         options: [
-          { id: 'trig_exertion', label: 'Worse with Physical Exertion, Walking, or Climbing Stairs', label_hi: 'शारीरिक परिश्रम, चलने या सीढ़ियां चढ़ने से दर्द बढ़ता है', icon: 'Activity', isRedFlag: true, weight: { acs: 35, gerd: 0, pleuritic: 0, musculoskeletal: 5 } },
-          { id: 'trig_breathing_cough', label: 'Worse with Deep Inspiration, Breathing, or Coughing', label_hi: 'गहरी सांस लेने, छींकने या खांसने से बढ़ता है', icon: 'Wind', weight: { acs: 5, gerd: 0, pleuritic: 50, musculoskeletal: 20 } },
-          { id: 'trig_fatty_food', label: 'Worse after Fatty Meals or Lying Down Flat', label_hi: 'तला-भुना खाने या सीधे लेटने से बढ़ता है', icon: 'Flame', weight: { acs: 5, gerd: 45, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'trig_body_movement', label: 'Worse with Arm Movement or Twisting Torso', label_hi: 'हाथ हिलाने या धड़ को मोड़ने से दर्द बढ़ता है', icon: 'User', weight: { acs: 0, gerd: 0, pleuritic: 10, musculoskeletal: 50 } }
+          { id: 'trig_exertion', label: 'Walking or climbing stairs', label_hi: 'चलने या सीढ़ियां चढ़ने से', icon: 'Activity', isRedFlag: true, weight: { acs: 35, gerd: 0, pleuritic: 0, musculoskeletal: 5 } },
+          { id: 'trig_breathing_cough', label: 'Taking a deep breath or coughing', label_hi: 'गहरी सांस लेने या खांसने से', icon: 'Wind', weight: { acs: 5, gerd: 0, pleuritic: 50, musculoskeletal: 20 } },
+          { id: 'trig_fatty_food', label: 'Eating a heavy meal, or lying down flat', label_hi: 'भारी खाना खाने या सीधे लेटने से', icon: 'Flame', weight: { acs: 5, gerd: 45, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'trig_body_movement', label: 'Moving my arm or twisting my body', label_hi: 'हाथ हिलाने या धड़ मोड़ने से', icon: 'User', weight: { acs: 0, gerd: 0, pleuritic: 10, musculoskeletal: 50 } }
         ]
       },
       {
         id: 'chest_associated',
-        title: 'Step 4: Are you experiencing any accompanying emergency symptoms?',
-        title_hi: 'चरण 4: क्या आपको इनमें से कोई गंभीर आपातकालीन लक्षण महसूस हो रहे हैं?',
-        subtitle: 'Multi-system autonomic indicator check',
-        subtitle_hi: 'बहु-प्रणाली स्वायत्त आपातकालीन संकेतों की जांच करें',
+        title: 'Do you have any of these along with the chest pain?',
+        title_hi: 'क्या सीने के दर्द के साथ इनमें से कुछ भी महसूस होता है?',
+        subtitle: 'Pick everything that applies',
+        subtitle_hi: 'जो भी लागू हो वह चुनें',
         isMultiSelect: true,
         options: [
-          { id: 'assoc_sweating', label: 'Profuse Cold Sweating (Diaphoresis)', label_hi: 'अत्यधिक ठंडा पसीना आना (डाइफोरेसिस)', isRedFlag: true, weight: { acs: 25, gerd: 0, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'assoc_dyspnea', label: 'Severe Shortness of Breath / Air Hunger', label_hi: 'सांस लेने में भारी तकलीफ / हवा की कमी महसूस होना', isRedFlag: true, weight: { acs: 25, gerd: 0, pleuritic: 25, musculoskeletal: 0 } },
-          { id: 'assoc_nausea_vomiting', label: 'Nausea or Vomiting', label_hi: 'उल्टी या मिचली (जी मिचलाना)', weight: { acs: 15, gerd: 20, pleuritic: 0, musculoskeletal: 0 } },
-          { id: 'assoc_dizziness', label: 'Dizziness / Lightheadedness / Fainting tendency', label_hi: 'चक्कर आना / बेहोशी की स्थिति बनना', isRedFlag: true, weight: { acs: 20, gerd: 0, pleuritic: 0, musculoskeletal: 0 } }
+          { id: 'assoc_sweating', label: 'Breaking out in a cold sweat', label_hi: 'ठंडा पसीना आना', isRedFlag: true, weight: { acs: 25, gerd: 0, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'assoc_dyspnea', label: "Struggling to breathe, can't catch my breath", label_hi: 'सांस लेने में तकलीफ, सांस नहीं आ पाना', isRedFlag: true, weight: { acs: 25, gerd: 0, pleuritic: 25, musculoskeletal: 0 } },
+          { id: 'assoc_nausea_vomiting', label: 'Feeling sick to my stomach, or vomiting', label_hi: 'जी मिचलाना या उल्टी होना', weight: { acs: 15, gerd: 20, pleuritic: 0, musculoskeletal: 0 } },
+          { id: 'assoc_dizziness', label: 'Feeling dizzy or like I might faint', label_hi: 'चक्कर आना या बेहोशी जैसा लगना', isRedFlag: true, weight: { acs: 20, gerd: 0, pleuritic: 0, musculoskeletal: 0 } }
         ]
       }
     ]
@@ -80,28 +80,28 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'fever_pattern',
-        title: 'Step 1: What is the temperature pattern and onset?',
-        title_hi: 'चरण 1: बुखार का पैटर्न और शुरुआत कैसी है?',
-        subtitle: 'Fever spike frequency and chills evaluation',
-        subtitle_hi: 'बुखार का स्तर और कंपकंपी की जांच करें',
+        title: 'How is the fever behaving?',
+        title_hi: 'बुखार किस तरह से आ रहा है?',
+        subtitle: 'Pick what matches your fever',
+        subtitle_hi: 'जो आपके बुखार से मिलता हो वह चुनें',
         options: [
-          { id: 'spiking_chills', label: 'High Spiking Fever (>102°F) with Shaking Chills & Rigors', label_hi: 'कंपकंपी और ठंड के साथ तेज बुखार (>102°F)', icon: 'Thermometer', isRedFlag: true, weight: { malaria: 45, bacterial: 35, dengue: 20 } },
-          { id: 'continuous_moderate', label: 'Continuous Moderate Fever (99°F - 101°F)', label_hi: 'लगातार हल्का या मध्यम बुखार (99°F - 101°F)', icon: 'Activity', weight: { viral: 45, bacterial: 25, malaria: 10 } },
-          { id: 'low_grade_night_sweats', label: 'Low-Grade Evening Spikes with Profuse Night Sweats', label_hi: 'शाम को बुखार चढ़ना और रात में अत्यधिक पसीना आना', icon: 'Flame', weight: { tb: 50, chronic: 35, viral: 15 } }
+          { id: 'spiking_chills', label: 'High fever that comes with shivering and chills', label_hi: 'कंपकंपी और ठंड के साथ तेज बुखार', icon: 'Thermometer', isRedFlag: true, weight: { malaria: 45, bacterial: 35, dengue: 20 } },
+          { id: 'continuous_moderate', label: 'A steady, mild-to-moderate fever', label_hi: 'लगातार हल्का या मध्यम बुखार', icon: 'Activity', weight: { viral: 45, bacterial: 25, malaria: 10 } },
+          { id: 'low_grade_night_sweats', label: 'Fever that rises in the evening, with heavy sweating at night', label_hi: 'शाम को बुखार चढ़ना और रात में बहुत पसीना आना', icon: 'Flame', weight: { tb: 50, chronic: 35, viral: 15 } }
         ]
       },
       {
         id: 'fever_focal_symptoms',
-        title: 'Step 2: Which organ systems show focal infection symptoms?',
-        title_hi: 'चरण 2: शरीर के किस अंग में संक्रमण के लक्षण दिख रहे हैं?',
-        subtitle: 'Anatomical symptom localization',
-        subtitle_hi: 'संक्रमण के स्थान की पहचान करें',
+        title: 'Do you also have any of these?',
+        title_hi: 'क्या बुखार के साथ इनमें से कुछ भी है?',
+        subtitle: 'Pick everything that applies',
+        subtitle_hi: 'जो भी लागू हो वह चुनें',
         isMultiSelect: true,
         options: [
-          { id: 'focal_throat', label: 'Severe Sore Throat / Painful Swallowing', label_hi: 'गले में तेज दर्द / निगलने में तकलीफ', icon: 'Activity', weight: { pharyngitis: 45 } },
-          { id: 'focal_cough_phlegm', label: 'Persistent Cough with Yellow/Green Phlegm', label_hi: 'लगातार खांसी के साथ पीला/हरा बलगम', icon: 'Wind', weight: { pneumonia: 45 } },
-          { id: 'focal_urinary', label: 'Burning Sensation while Urinating / High Frequency', label_hi: 'पेशाब में जलन / बार-बार पेशाब जाना', icon: 'Activity', weight: { uti: 50 } },
-          { id: 'focal_joint_eye', label: 'Severe Joint/Muscle Pain & Pain Behind Eyes', label_hi: 'जोड़ों व मांसपेशियों में तेज दर्द और आंखों के पीछे दर्द', icon: 'ShieldAlert', weight: { dengue: 50 } }
+          { id: 'focal_throat', label: 'A very sore throat, painful to swallow', label_hi: 'गले में तेज दर्द, निगलने में तकलीफ', icon: 'Activity', weight: { pharyngitis: 45 } },
+          { id: 'focal_cough_phlegm', label: 'A cough bringing up yellow or green phlegm', label_hi: 'खांसी के साथ पीला या हरा बलगम आना', icon: 'Wind', weight: { pneumonia: 45 } },
+          { id: 'focal_urinary', label: 'Burning when I urinate, or needing to go often', label_hi: 'पेशाब में जलन या बार-बार पेशाब आना', icon: 'Activity', weight: { uti: 50 } },
+          { id: 'focal_joint_eye', label: 'Bad joint or muscle pain, or pain behind my eyes', label_hi: 'जोड़ों या मांसपेशियों में तेज दर्द, या आंखों के पीछे दर्द', icon: 'ShieldAlert', weight: { dengue: 50 } }
         ]
       }
     ]
@@ -113,28 +113,28 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'abdo_location',
-        title: 'Step 1: Where in the abdomen is the pain located?',
-        title_hi: 'चरण 1: पेट में दर्द किस हिस्से में महसूस हो रहा है?',
-        subtitle: 'Abdominal quadrant localization',
-        subtitle_hi: 'पेट दर्द के क्षेत्र का चयन करें',
+        title: 'Where exactly is the stomach pain?',
+        title_hi: 'पेट में दर्द ठीक कहाँ है?',
+        subtitle: 'Point to where it hurts most',
+        subtitle_hi: 'बताएं कि सबसे ज्यादा दर्द कहाँ है',
         options: [
-          { id: 'epigastric', label: 'Upper Stomach / Epigastrium (Acid Reflux / Stomach)', label_hi: 'ऊपरी पेट / नाभि के ऊपर (एसिडिटी / जलन)', icon: 'Flame', weight: { gerd: 45, gastritis: 45 } },
-          { id: 'ruq', label: 'Right Upper Quadrant (Under Right Rib Cage)', label_hi: 'दाहिनी पसली के नीचे (पित्ताशय / यकृत क्षेत्र)', icon: 'Activity', weight: { cholecystitis: 50 } },
-          { id: 'rlq', label: 'Right Lower Quadrant (Near Right Hip Bone)', label_hi: 'दाहिनी तरफ नीचे पेट में (अपेंडिक्स क्षेत्र)', icon: 'ShieldAlert', isRedFlag: true, weight: { appendicitis: 55 } },
-          { id: 'generalized_cramps', label: 'Diffuse Cramps & Bloating all over Stomach', label_hi: 'पूरे पेट में मरोड़, ऐंठन और गैस भर जाना', icon: 'User', weight: { gastroenteritis: 45 } }
+          { id: 'epigastric', label: 'Upper stomach, just below the chest', label_hi: 'ऊपरी पेट में, सीने के ठीक नीचे', icon: 'Flame', weight: { gerd: 45, gastritis: 45 } },
+          { id: 'ruq', label: 'Right side, under the ribs', label_hi: 'दाहिनी तरफ, पसलियों के नीचे', icon: 'Activity', weight: { cholecystitis: 50 } },
+          { id: 'rlq', label: 'Lower right side, near the hip', label_hi: 'दाहिनी तरफ नीचे, कमर के पास', icon: 'ShieldAlert', isRedFlag: true, weight: { appendicitis: 55 } },
+          { id: 'generalized_cramps', label: 'All over the stomach, with cramping and bloating', label_hi: 'पूरे पेट में मरोड़ और गैस भरना', icon: 'User', weight: { gastroenteritis: 45 } }
         ]
       },
       {
         id: 'abdo_red_flags',
-        title: 'Step 2: Are you experiencing any severe GI red flags?',
-        title_hi: 'चरण 2: क्या आपको इनमें से कोई गंभीर आपातकालीन लक्षण हैं?',
-        subtitle: 'Internal bleeding and peritonitis screening',
-        subtitle_hi: 'आंतरिक रक्तस्राव और गंभीर पेट संक्रमण की जांच',
+        title: 'Have you noticed any of these?',
+        title_hi: 'क्या आपने इनमें से कुछ देखा है?',
+        subtitle: 'These are important to check',
+        subtitle_hi: 'ये जानना ज़रूरी है',
         isMultiSelect: true,
         options: [
-          { id: 'abdo_vomit_blood', label: 'Vomiting Blood or Dark Coffee-Ground Fluid', label_hi: 'उल्टी में खून या गाढ़ा भूरा तरल आना', icon: 'ShieldAlert', isRedFlag: true, weight: { gi_bleed: 50 } },
-          { id: 'abdo_black_stool', label: 'Passing Black Tarry Stool (Melena)', label_hi: 'काला तारकोल जैसा मल (पखाना) आना', icon: 'AlertTriangle', isRedFlag: true, weight: { gi_bleed: 50 } },
-          { id: 'abdo_rigid_stomach', label: 'Stomach is Board-Like Hard & Painful to Touch', label_hi: 'पेट लकड़ी जैसा कड़ा होना और छूने पर तेज दर्द होना', icon: 'ShieldAlert', isRedFlag: true, weight: { peritonitis: 55 } }
+          { id: 'abdo_vomit_blood', label: 'Vomited blood, or something that looks like coffee grounds', label_hi: 'उल्टी में खून या भूरा-काला तरल दिखना', icon: 'ShieldAlert', isRedFlag: true, weight: { gi_bleed: 50 } },
+          { id: 'abdo_black_stool', label: 'Passed stool that is black and tar-like', label_hi: 'काला, तारकोल जैसा मल आना', icon: 'AlertTriangle', isRedFlag: true, weight: { gi_bleed: 50 } },
+          { id: 'abdo_rigid_stomach', label: 'Stomach feels hard as a board, hurts to touch', label_hi: 'पेट लकड़ी जैसा सख्त लगना, छूने पर दर्द होना', icon: 'ShieldAlert', isRedFlag: true, weight: { peritonitis: 55 } }
         ]
       }
     ]
@@ -146,26 +146,26 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'resp_dyspnea_severity',
-        title: 'Step 1: How severe is the breathing difficulty?',
-        title_hi: 'चरण 1: सांस लेने में तकलीफ कितनी गंभीर है?',
-        subtitle: 'Air hunger and talk test evaluation',
-        subtitle_hi: 'सांस की कमी एवं बोलने की क्षमता की जांच',
+        title: 'How bad is the breathlessness?',
+        title_hi: 'सांस फूलना कितना गंभीर है?',
+        subtitle: 'Pick what matches best',
+        subtitle_hi: 'जो सबसे सही लगे उसे चुनें',
         options: [
-          { id: 'resp_rest_breathless', label: 'Breathless at Rest / Cannot Complete Short Sentences', label_hi: 'बैठे-बैठे सांस फूलना / पूरे वाक्य न बोल पाना', icon: 'ShieldAlert', isRedFlag: true, weight: { acute_asthma: 45, heart_failure: 35, copd: 20 } },
-          { id: 'resp_exertion_only', label: 'Breathless Only when Walking or Climbing Stairs', label_hi: 'केवल चलने या सीढ़ियां चढ़ने पर सांस फूलना', icon: 'Wind', weight: { copd: 40, asthma: 30, deconditioning: 30 } },
-          { id: 'resp_positional', label: 'Cannot Lie Flat in Bed without Waking Up Gasping', label_hi: 'बिना तकिये सीधे लेटने पर सांस रुकना और जागना', icon: 'Heart', isRedFlag: true, weight: { heart_failure: 50, pulmonary_edema: 40 } }
+          { id: 'resp_rest_breathless', label: "Breathless even sitting still, can't finish a sentence", label_hi: 'बैठे-बैठे भी सांस फूलना, पूरा वाक्य नहीं बोल पाना', icon: 'ShieldAlert', isRedFlag: true, weight: { acute_asthma: 45, heart_failure: 35, copd: 20 } },
+          { id: 'resp_exertion_only', label: 'Only breathless when walking or climbing stairs', label_hi: 'केवल चलने या सीढ़ियां चढ़ने पर सांस फूलना', icon: 'Wind', weight: { copd: 40, asthma: 30, deconditioning: 30 } },
+          { id: 'resp_positional', label: 'Wake up gasping for air when lying flat', label_hi: 'सीधे लेटने पर हांफते हुए नींद खुलना', icon: 'Heart', isRedFlag: true, weight: { heart_failure: 50, pulmonary_edema: 40 } }
         ]
       },
       {
         id: 'resp_cough_sputum',
-        title: 'Step 2: What is the cough and sputum character?',
-        title_hi: 'चरण 2: खांसी और बलगम का प्रकार कैसा है?',
-        subtitle: 'Auscultation & sputum analysis',
-        subtitle_hi: 'खांसी की आवाज और बलगम की जांच',
+        title: 'What is the cough like?',
+        title_hi: 'खांसी कैसी है?',
+        subtitle: 'Pick what matches your cough',
+        subtitle_hi: 'जो आपकी खांसी से मिलता हो वह चुनें',
         options: [
-          { id: 'dry_whistling', label: 'Dry Cough with High-Pitched Whistling / Wheezing Sound', label_hi: 'सूखी खांसी के साथ सीटी जैसी आवाज (सीटी बजना)', icon: 'Wind', weight: { asthma: 50, copd: 35 } },
-          { id: 'thick_yellow_green', label: 'Coughing up Thick Yellow / Green Phlegm', label_hi: 'गाढ़ा पीला या हरा बलगम निकलना', icon: 'Activity', weight: { pneumonia: 50, bronchitis: 40 } },
-          { id: 'pink_frothy_blood', label: 'Coughing up Pink Frothy Sputum or Blood Spots', label_hi: 'गुलाबी झागदार बलगम या खून के धब्बे आना', icon: 'ShieldAlert', isRedFlag: true, weight: { pulmonary_edema: 50, tb: 40 } }
+          { id: 'dry_whistling', label: 'A dry cough with a whistling sound', label_hi: 'सूखी खांसी के साथ सीटी जैसी आवाज़', icon: 'Wind', weight: { asthma: 50, copd: 35 } },
+          { id: 'thick_yellow_green', label: 'Coughing up thick yellow or green phlegm', label_hi: 'गाढ़ा पीला या हरा बलगम निकलना', icon: 'Activity', weight: { pneumonia: 50, bronchitis: 40 } },
+          { id: 'pink_frothy_blood', label: 'Coughing up pink, frothy spit or blood', label_hi: 'गुलाबी झागदार बलगम या खून आना', icon: 'ShieldAlert', isRedFlag: true, weight: { pulmonary_edema: 50, tb: 40 } }
         ]
       }
     ]
@@ -177,99 +177,86 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'head_onset_character',
-        title: 'Step 1: What was the speed of onset and pain character?',
-        title_hi: 'चरण 1: सिरदर्द की शुरुआत और प्रकृति कैसी थी?',
-        subtitle: 'Intracranial pain pattern analysis',
-        subtitle_hi: 'दर्द के प्रकार का विश्लेषण करें',
+        title: 'How did the headache start, and what does it feel like?',
+        title_hi: 'सिरदर्द कैसे शुरू हुआ और कैसा महसूस होता है?',
+        subtitle: 'Pick what matches best',
+        subtitle_hi: 'जो सबसे सही लगे उसे चुनें',
         options: [
-          { id: 'thunderclap_sudden', label: 'Sudden "Thunderclap" Explosion (Worst Headache of Life)', label_hi: 'अचानक बिजली जैसा धमाका (जीवन का सबसे भयानक सिरदर्द)', icon: 'ShieldAlert', isRedFlag: true, weight: { sah: 60, aneurysm: 35 } },
-          { id: 'one_sided_throbbing', label: 'One-Sided Throbbing Pain with Nausea & Light Sensitivity', label_hi: 'एक तरफा टपकता दर्द, मिचली और रोशनी से तकलीफ', icon: 'Activity', weight: { migraine: 55, tension: 15 } },
-          { id: 'tight_band_forehead', label: 'Constant Tight Squeezing Band Around Temples & Forehead', label_hi: 'माथे और कनपटी के चारों ओर कसता हुआ तनावयुक्त दर्द', icon: 'User', weight: { tension: 60, fatigue: 30 } }
+          { id: 'thunderclap_sudden', label: 'Came on suddenly, like an explosion — the worst headache of my life', label_hi: 'अचानक धमाके जैसा शुरू हुआ - जीवन का सबसे भयानक सिरदर्द', icon: 'ShieldAlert', isRedFlag: true, weight: { sah: 60, aneurysm: 35 } },
+          { id: 'one_sided_throbbing', label: 'Throbbing on one side, with nausea and sensitivity to light', label_hi: 'एक तरफ धड़कता दर्द, जी मिचलाना और रोशनी से तकलीफ', icon: 'Activity', weight: { migraine: 55, tension: 15 } },
+          { id: 'tight_band_forehead', label: 'A tight, squeezing band around my forehead', label_hi: 'माथे के चारों ओर कसता हुआ दर्द', icon: 'User', weight: { tension: 60, fatigue: 30 } }
         ]
       },
       {
         id: 'head_neuro_deficits',
-        title: 'Step 2: Are you experiencing any neurological red flags?',
-        title_hi: 'चरण 2: क्या आपको इनमें से कोई न्यूरोलॉजिकल आपातकालीन लक्षण हैं?',
-        subtitle: 'FAST stroke & meningeal sign screening',
-        subtitle_hi: 'लकवा (स्ट्रोक) और दिमागी बुखार की जांच',
+        title: 'Have you noticed any of these?',
+        title_hi: 'क्या आपने इनमें से कुछ देखा है?',
+        subtitle: 'These need urgent attention',
+        subtitle_hi: 'इन पर तुरंत ध्यान देना ज़रूरी है',
         isMultiSelect: true,
         options: [
-          { id: 'stroke_facial_droop', label: 'Facial Droop, Arm Weakness, or Slurred Speech', label_hi: 'चेहरा टेढ़ा होना, हाथ में कमजोरी या आवाज तुतलाना', icon: 'ShieldAlert', isRedFlag: true, weight: { stroke: 60 } },
-          { id: 'stiff_neck_fever', label: 'Stiff Neck + High Fever + Sensitivity to Light', label_hi: 'गर्दन में अकड़न + तेज बुखार + रोशनी से डर लगना', icon: 'ShieldAlert', isRedFlag: true, weight: { meningitis: 55 } },
-          { id: 'vision_loss_double', label: 'Sudden Vision Loss, Double Vision, or Dizziness', label_hi: 'अचानक आंखों से धुंधला दिखना, दो-दो दिखना या चक्कर', icon: 'AlertTriangle', isRedFlag: true, weight: { stroke: 45 } }
+          { id: 'stroke_facial_droop', label: 'Face drooping on one side, arm weakness, or slurred speech', label_hi: 'चेहरा एक तरफ लटकना, हाथ में कमजोरी, या बोलने में लड़खड़ाहट', icon: 'ShieldAlert', isRedFlag: true, weight: { stroke: 60 } },
+          { id: 'stiff_neck_fever', label: 'A stiff neck, high fever, and bothered by light', label_hi: 'गर्दन में अकड़न, तेज बुखार, और रोशनी से परेशानी', icon: 'ShieldAlert', isRedFlag: true, weight: { meningitis: 55 } },
+          { id: 'vision_loss_double', label: 'Sudden vision loss, double vision, or dizziness', label_hi: 'अचानक आंखों की रोशनी जाना, दो-दो दिखना, या चक्कर आना', icon: 'AlertTriangle', isRedFlag: true, weight: { stroke: 45 } }
         ]
       }
     ]
   },
   ayush_wellness: {
     id: 'ayush_wellness',
-    name: 'AYUSH 5-Step Diagnostic & Treatment Protocol Tree',
-    name_hi: 'आयुष एवं आयुर्वेदिक 5-चरणीय निदान व उपचार प्रक्रिया',
+    name: 'AYUSH Dashavidha Pariksha (Ten-Fold Examination) Tree',
+    name_hi: 'आयुष दशविध परीक्षा (दस प्रकार की जांच)',
     steps: [
       {
         id: 'ayush_dosha',
-        title: 'Step 1: Prakriti Pariksha (Dominant Body Constitution)',
-        title_hi: 'चरण 1: प्रकृति एवं त्रिदोष परीक्षण (शारीरिक प्रकृति)',
-        subtitle: 'Baseline Ayurvedic Tridosha assessment (Vata, Pitta, Kapha)',
-        subtitle_hi: 'आयुर्वेदिक वात, पित्त, कफ एवं द्वंद्वज प्रकृति निर्धारण',
+        title: 'Which of these best describes you normally?',
+        title_hi: 'सामान्य रूप से इनमें से कौन आपसे सबसे ज्यादा मिलता है?',
+        subtitle: 'Prakriti - your natural body type',
+        subtitle_hi: 'प्रकृति - आपका स्वाभाविक शरीर प्रकार',
         options: [
-          { id: 'vata_prakriti', label: 'Vata Dominant (Light build, dry skin, active mind, irregular digestion)', label_hi: 'वात प्रधान (हल्का शरीर, रूखी त्वचा, चंचल मन, अनिश्चित पाचन)', icon: 'Wind', weight: { vata: 60 } },
-          { id: 'pitta_prakriti', label: 'Pitta Dominant (Medium build, warm body, strong digestion, sharp focus)', label_hi: 'पित्त प्रधान (मध्यम शरीर, गर्म त्वचा, तेज पाचन, एकाग्र बुद्धि)', icon: 'Flame', weight: { pitta: 60 } },
-          { id: 'kapha_prakriti', label: 'Kapha Dominant (Solid build, smooth skin, calm demeanor, steady endurance)', label_hi: 'कफ प्रधान (मजबूत शरीर, चिकनी त्वचा, शांत स्वभाव, सहनशीलता)', icon: 'User', weight: { kapha: 60 } },
-          { id: 'dvandvaja_prakriti', label: 'Dvandvaja Prakriti (Dual Tridosha dominance - Vata-Pitta / Pitta-Kapha)', label_hi: 'द्वंद्वज प्रकृति (दो दोषों की प्रधानता - वात-पित्त / पित्त-कफ)', icon: 'Sparkles', weight: { balanced: 50 } }
+          { id: 'vata_prakriti', label: 'Light build, dry skin, an active mind, irregular digestion (Vata)', label_hi: 'हल्का शरीर, रूखी त्वचा, चंचल मन, अनिश्चित पाचन (वात)', icon: 'Wind', weight: { vata: 60 } },
+          { id: 'pitta_prakriti', label: 'Medium build, warm body, strong digestion, sharp focus (Pitta)', label_hi: 'मध्यम शरीर, गर्म त्वचा, तेज पाचन, एकाग्र बुद्धि (पित्त)', icon: 'Flame', weight: { pitta: 60 } },
+          { id: 'kapha_prakriti', label: 'Solid build, smooth skin, calm nature, steady stamina (Kapha)', label_hi: 'मजबूत शरीर, चिकनी त्वचा, शांत स्वभाव, सहनशीलता (कफ)', icon: 'User', weight: { kapha: 60 } },
+          { id: 'dvandvaja_prakriti', label: 'A mix of two of the above', label_hi: 'ऊपर के दो का मिश्रण', icon: 'Sparkles', weight: { balanced: 50 } }
         ]
       },
       {
         id: 'ayush_agni',
-        title: 'Step 2: Agni & Koshtha Pariksha (Digestive Fire & Bowel)',
-        title_hi: 'चरण 2: अग्नि एवं कोष्ठ परीक्षण (जठराग्नि व पेट सफाई)',
-        subtitle: 'Metabolic capacity & bowel elimination pattern',
-        subtitle_hi: 'पाचन अग्नि क्षमता एवं कोष्ठ की प्रकृति',
+        title: 'How is your digestion and bowel movement usually?',
+        title_hi: 'आपका पाचन और मल त्याग सामान्यतः कैसा रहता है?',
+        subtitle: 'Agni & Koshtha - digestive fire and bowel nature',
+        subtitle_hi: 'अग्नि एवं कोष्ठ - पाचन शक्ति और पेट की प्रकृति',
         options: [
-          { id: 'samagni_madhyama', label: 'Sama Agni & Madhyama Koshtha (Balanced digestion, comfortable daily bowel)', label_hi: 'सम अग्नि एवं मध्यम कोष्ठ (संतुलित पाचन, नियमित व सुचारू पेट सफाई)', icon: 'CheckCircle2', weight: { balanced: 50 } },
-          { id: 'mandagni_krura', label: 'Manda Agni & Krura Koshtha (Sluggish digestion, heaviness, hard constipation)', label_hi: 'मंद अग्नि एवं क्रूर कोष्ठ (धीमी पाचन शक्ति, भोजन बाद भारीपन, कड़ा मल)', icon: 'Activity', weight: { kapha: 40, vata: 30 } },
-          { id: 'tikshnagni_mridu', label: 'Tikshna Agni & Mridu Koshtha (Hyperactive digestion, acidity, loose bowel)', label_hi: 'तीक्ष्ण अग्नि एवं मृदु कोष्ठ (अत्यधिक तीव्र भूख, एसिडिटी, ढीला मल)', icon: 'Flame', weight: { pitta: 50 } },
-          { id: 'vishamagni_gas', label: 'Vishama Agni & Irregular Koshtha (Irregular unpredictable digestion & bloating)', label_hi: 'विषम अग्नि एवं अनिश्चित कोष्ठ (अनिश्चित पाचन, पेट गैस व आफरा)', icon: 'Wind', weight: { vata: 45 } }
+          { id: 'samagni_madhyama', label: 'Balanced appetite, comfortable and regular bowel movements', label_hi: 'संतुलित भूख, नियमित व आरामदायक मल त्याग', icon: 'CheckCircle2', weight: { balanced: 50 } },
+          { id: 'mandagni_krura', label: 'Slow digestion, heaviness after eating, and constipation', label_hi: 'धीमी पाचन शक्ति, खाने के बाद भारीपन, कब्ज', icon: 'Activity', weight: { kapha: 40, vata: 30 } },
+          { id: 'tikshnagni_mridu', label: 'Very strong appetite, acidity, and loose motions', label_hi: 'बहुत तेज भूख, एसिडिटी, और ढीला मल', icon: 'Flame', weight: { pitta: 50 } },
+          { id: 'vishamagni_gas', label: 'Unpredictable digestion, with gas and bloating', label_hi: 'अनिश्चित पाचन, पेट में गैस और आफरा', icon: 'Wind', weight: { vata: 45 } }
         ]
       },
       {
         id: 'ayush_nadi',
-        title: 'Step 3: Nadi & Vikriti Pariksha (Pulse & Pathology)',
-        title_hi: 'चरण 3: नाड़ी एवं विकृति परीक्षण (नाड़ी गति व दोष प्रकोप)',
-        subtitle: 'Pulse rhythm & Dhatu/Srotas vitiation assessment',
-        subtitle_hi: 'नाड़ी की गति (सर्प, मण्डूक, हंस) एवं धातु-स्रोतस दुष्टि',
+        title: "What has the doctor's pulse check shown, or how does your body feel most days?",
+        title_hi: 'नाड़ी जांच में क्या पाया गया, या ज्यादातर दिन आपका शरीर कैसा महसूस करता है?',
+        subtitle: 'Nadi & Vikriti - pulse and current imbalance',
+        subtitle_hi: 'नाड़ी एवं विकृति - नाड़ी गति व वर्तमान असंतुलन',
         options: [
-          { id: 'nadi_sarpa_vata', label: 'Sarpa Gati Nadi (Snake Pulse / Vata Aggravation - Anxiety, Joint Pain, Insomnia)', label_hi: 'सर्प गति नाड़ी (वात प्रकोप - चंचलता, जोड़ों में दर्द, अनिद्रा)', icon: 'Wind', weight: { vata: 50 } },
-          { id: 'nadi_manduka_pitta', label: 'Manduka Gati Nadi (Frog Pulse / Pitta Aggravation - Internal Heat, Acidity, Rashes)', label_hi: 'मण्डूक गति नाड़ी (पित्त प्रकोप - तेजाबियत, शरीर में जलन, चकत्ते)', icon: 'Flame', weight: { pitta: 50 } },
-          { id: 'nadi_hamsa_kapha', label: 'Hamsa Gati Nadi (Swan Pulse / Kapha Aggravation - Heaviness, Mucus Congestion)', label_hi: 'हंस गति नाड़ी (कफ प्रकोप - मंद गति नाड़ी, भारीपन, बलगम)', icon: 'User', weight: { kapha: 50 } },
-          { id: 'nadi_sannipata', label: 'Sannipata Nadi (Complex Tri-Dosha vitiation requiring urgent specialist Vaidya)', label_hi: 'सन्निपात नाड़ी (त्रिदोष का मिश्रित प्रकोप, विशेषज्ञ वैद्य परामर्श आवश्यक)', icon: 'AlertTriangle', isRedFlag: false, weight: { vata: 30, pitta: 30, kapha: 30 } }
+          { id: 'nadi_sarpa_vata', label: 'Restless, anxious, joint pain, trouble sleeping', label_hi: 'बेचैनी, चिंता, जोड़ों में दर्द, नींद न आना', icon: 'Wind', weight: { vata: 50 } },
+          { id: 'nadi_manduka_pitta', label: 'Feeling of internal heat, acidity, skin rashes', label_hi: 'शरीर में गर्मी महसूस होना, एसिडिटी, त्वचा पर चकत्ते', icon: 'Flame', weight: { pitta: 50 } },
+          { id: 'nadi_hamsa_kapha', label: 'Heaviness in the body, mucus or congestion', label_hi: 'शरीर में भारीपन, बलगम या जकड़न', icon: 'User', weight: { kapha: 50 } },
+          { id: 'nadi_sannipata', label: 'A mix of several of the above, all at once', label_hi: 'ऊपर में से कई एक साथ महसूस होना', icon: 'AlertTriangle', isRedFlag: false, weight: { vata: 30, pitta: 30, kapha: 30 } }
         ]
       },
       {
         id: 'ayush_ahara',
-        title: 'Step 4: Ahara-Vihara Routine (Diet & Lifestyle)',
-        title_hi: 'चरण 4: आहार-विहार एवं दिनचर्या (खान-पान व जीवनशैली)',
-        subtitle: 'Nutritional habits, sleep cycle & physical activity routine',
-        subtitle_hi: 'आहार के गुण, रात्रि जागरण एवं शारीरिक गतिविधि का मूल्यांकन',
+        title: 'How would you describe your diet, sleep, and daily routine?',
+        title_hi: 'आपका खान-पान, नींद और दिनचर्या कैसी है?',
+        subtitle: 'Ahara-Vihara - diet and lifestyle',
+        subtitle_hi: 'आहार-विहार - खान-पान एवं जीवनशैली',
         options: [
-          { id: 'ahara_sattvic', label: 'Sattvic Ahara & Synchronized Dinacharya (Fresh warm food, early sleep, yoga)', label_hi: 'सात्विक आहार एवं नियमित दिनचर्या (ताजा सुपाच्य भोजन, सही समय निद्रा)', icon: 'CheckCircle2', weight: { balanced: 50 } },
-          { id: 'ahara_ushna_spicy', label: 'Excessive Spicy, Deep-Fried, Acidic Diet & Tea/Coffee', label_hi: 'अत्यधिक तीखा, तला हुआ व अमलीय भोजन (मिर्च-मसाला, चाय-कॉफी)', icon: 'Flame', weight: { pitta: 40 } },
-          { id: 'ahara_irregular_night', label: 'Irregular Meal Timings, Suppressing Urges & Late Night Awake', label_hi: 'असमय भोजन, वेग धारण (मल-मूत्र रोकना) एवं देर रात तक जागना', icon: 'Wind', weight: { vata: 40 } },
-          { id: 'ahara_heavy_sedentary', label: 'Heavy Cold Processed Food & Lack of Physical Exercise', label_hi: 'भारी ठंडा बासी भोजन एवं व्यायाम की कमी (दिन में सोना, जंक फूड)', icon: 'Activity', weight: { kapha: 40 } }
-        ]
-      },
-      {
-        id: 'ayush_chikitsa',
-        title: 'Step 5: Chikitsa & Panchakarma Protocol (Treatment Plan)',
-        title_hi: 'चरण 5: चिकित्सा एवं पंचकर्म उपचार योजना (उपचार विधान)',
-        subtitle: 'Personalised Ayurvedic therapy (Deepana-Pachana, Shamana, Shodhana & Rasayana)',
-        subtitle_hi: 'व्यक्तिगत उपचार योजना (दीपन-पाचन, शमन, पंचकर्म एवं रसायन)',
-        options: [
-          { id: 'chikitsa_shamana', label: 'Shamana Chikitsa (Dosha pacifying oral herbal medicine: Samshamani Vati, Giloy)', label_hi: 'शमन चिकित्सा (दोषों को शांत करने वाली आंतरिक जड़ी-बूटी औषधियां)', icon: 'Stethoscope', weight: { balanced: 40 } },
-          { id: 'chikitsa_deepana_pachana', label: 'Deepana & Pachana Protocol (Bio-fire stimulation: Trikatu, Chitrakadi Vati)', label_hi: 'दीपन-पाचन उपचार (पाचकाग्नि दीप्त करने एवं आम-दोष निवारण हेतु)', icon: 'Flame', weight: { kapha: 35, pitta: 35 } },
-          { id: 'chikitsa_panchakarma', label: 'Panchakarma Detox Triage (Virechana / Basti / Nasyam bio-cleansing therapy)', label_hi: 'पंचकर्म शोधन चिकित्सा (शरीर के विषैले तत्वों का निष्कासन - विरेचन/वस्ति)', icon: 'Sparkles', weight: { vata: 40, pitta: 40 } },
-          { id: 'chikitsa_rasayana', label: 'Rasayana & Ojas Rejuvenation (Immunity booster: Chyawanprash, Ashwagandha)', label_hi: 'रसायन एवं ओज संवर्धन (रोग प्रतिरोधक क्षमता एवं नया ओज-बल संचार)', icon: 'CheckCircle2', weight: { balanced: 50 } }
+          { id: 'ahara_sattvic', label: 'Fresh, warm food, sleep on time, regular routine', label_hi: 'ताजा गर्म भोजन, समय पर नींद, नियमित दिनचर्या', icon: 'CheckCircle2', weight: { balanced: 50 } },
+          { id: 'ahara_ushna_spicy', label: 'A lot of spicy, fried food, tea, or coffee', label_hi: 'बहुत तीखा, तला हुआ भोजन, चाय या कॉफी', icon: 'Flame', weight: { pitta: 40 } },
+          { id: 'ahara_irregular_night', label: 'Irregular meal times, staying up late at night', label_hi: 'असमय भोजन, देर रात तक जागना', icon: 'Wind', weight: { vata: 40 } },
+          { id: 'ahara_heavy_sedentary', label: 'Heavy or cold leftover food, little to no exercise', label_hi: 'भारी या ठंडा बासी भोजन, व्यायाम की कमी', icon: 'Activity', weight: { kapha: 40 } }
         ]
       }
     ]
@@ -281,14 +268,14 @@ export const DECISION_TREES = {
     steps: [
       {
         id: 'routine_purpose',
-        title: 'Step 1: What is the primary purpose of today\'s visit?',
-        title_hi: 'चरण 1: आज के अस्पताल आगमन का मुख्य कारण क्या है?',
-        subtitle: 'General preventive OPD checkup',
-        subtitle_hi: 'सामान्य स्वास्थ्य परीक्षण एवं परामर्श',
+        title: "What's the main reason for today's visit?",
+        title_hi: 'आज आने का मुख्य कारण क्या है?',
+        subtitle: 'A routine check-up',
+        subtitle_hi: 'सामान्य स्वास्थ्य जांच',
         options: [
-          { id: 'general_wellness', label: 'General Health & Vital Screening (BP, Sugar, Weight)', label_hi: 'सामान्य स्वास्थ्य परीक्षण (बीपी, शुगर, वजन जांच)', icon: 'CheckCircle2', weight: { routine: 60 } },
-          { id: 'med_refill', label: 'Routine Prescription Medication Refill / Follow-up', label_hi: 'नियमित दवाइयों का परचा दोबारा लिखवाना / फॉलो-अप', icon: 'Activity', weight: { routine: 50 } },
-          { id: 'blood_report_review', label: 'Reviewing Pathology Blood / Lab Test Reports', label_hi: 'खून व लैब जांच रिपोर्ट डॉक्टर को दिखाना', icon: 'User', weight: { routine: 50 } }
+          { id: 'general_wellness', label: 'A general health check (BP, sugar, weight)', label_hi: 'सामान्य स्वास्थ्य जांच (बीपी, शुगर, वजन)', icon: 'CheckCircle2', weight: { routine: 60 } },
+          { id: 'med_refill', label: 'Refilling my regular medicine, or a follow-up', label_hi: 'नियमित दवा दोबारा लेना, या फॉलो-अप', icon: 'Activity', weight: { routine: 50 } },
+          { id: 'blood_report_review', label: 'Showing the doctor my blood or lab test reports', label_hi: 'डॉक्टर को खून या लैब जांच रिपोर्ट दिखाना', icon: 'User', weight: { routine: 50 } }
         ]
       }
     ]
@@ -1257,41 +1244,50 @@ export const TREE_TRANSLATIONS = {
 /**
  * Get dynamic language text for an option, step title, or step subtitle.
  */
+// Precedence used to be: TREE_TRANSLATIONS first, DECISION_TREES' own
+// label/label_hi only as a fallback for ids TREE_TRANSLATIONS didn't cover.
+// TREE_TRANSLATIONS is a separate ~700-line table that duplicates roughly 63
+// of these ids with its own English/Hindi text — an old jargon-heavy copy
+// ("Right Upper Quadrant", "Epigastrium", "Diaphoresis", ...) that was never
+// updated when DECISION_TREES was rewritten to plain language. With the old
+// precedence, every one of those 63 ids kept showing the stale jargon in
+// English and Hindi regardless of the rewrite, silently.
+//
+// Flipped: opt.label/label_hi (DECISION_TREES, the single source of truth
+// for en/hi, kept current) now wins for en/hi. TREE_TRANSLATIONS is consulted
+// only for ta/te/mr/bn, which DECISION_TREES' options don't carry at all -
+// those four languages still show the old, not-yet-reviewed phrasing in
+// TREE_TRANSLATIONS until it gets the same plain-language pass; tracked as
+// remaining work, not silently accepted.
 export function getOptionLabel(opt, currentLang = 'en') {
   if (!opt) return '';
   const optId = typeof opt === 'string' ? opt : opt.id;
-  if (TREE_TRANSLATIONS[optId]) {
+  if (currentLang === 'hi') return opt.label_hi || opt.label || opt.name || optId;
+  if (currentLang !== 'en' && TREE_TRANSLATIONS[optId]) {
     const entry = TREE_TRANSLATIONS[optId];
     if (typeof entry === 'string') return entry;
     if (entry[currentLang]) return entry[currentLang];
-    if (entry.en) return entry.en;
   }
-  // Fallbacks if not found in dictionary
-  if (currentLang === 'hi' && opt.label_hi) return opt.label_hi;
   return opt.label || opt.name || optId;
 }
 
 export function getStepTitle(step, currentLang = 'en') {
   if (!step) return '';
   const stepId = typeof step === 'string' ? step : step.id;
-  if (TREE_TRANSLATIONS[stepId] && TREE_TRANSLATIONS[stepId].title) {
-    const titles = TREE_TRANSLATIONS[stepId].title;
-    if (titles[currentLang]) return titles[currentLang];
-    if (titles.en) return titles.en;
+  if (currentLang === 'hi') return step.title_hi || step.title || '';
+  if (currentLang !== 'en' && TREE_TRANSLATIONS[stepId]?.title?.[currentLang]) {
+    return TREE_TRANSLATIONS[stepId].title[currentLang];
   }
-  if (currentLang === 'hi' && step.title_hi) return step.title_hi;
   return step.title || '';
 }
 
 export function getStepSubtitle(step, currentLang = 'en') {
   if (!step) return '';
   const stepId = typeof step === 'string' ? step : step.id;
-  if (TREE_TRANSLATIONS[stepId] && TREE_TRANSLATIONS[stepId].subtitle) {
-    const subs = TREE_TRANSLATIONS[stepId].subtitle;
-    if (subs[currentLang]) return subs[currentLang];
-    if (subs.en) return subs.en;
+  if (currentLang === 'hi') return step.subtitle_hi || step.subtitle || '';
+  if (currentLang !== 'en' && TREE_TRANSLATIONS[stepId]?.subtitle?.[currentLang]) {
+    return TREE_TRANSLATIONS[stepId].subtitle[currentLang];
   }
-  if (currentLang === 'hi' && step.subtitle_hi) return step.subtitle_hi;
   return step.subtitle || '';
 }
 

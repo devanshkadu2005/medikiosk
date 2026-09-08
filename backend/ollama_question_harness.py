@@ -41,14 +41,21 @@ QUESTION_SCHEMA = {
 }
 
 VALID_FIELDS = {
+    # SOCRATES = Site, Onset, Character, Radiation, Associations, Time course,
+    # Exacerbating/relieving factors, Severity. The original whitelist covered
+    # 6 of 8 — time_course and exacerbating_relieving were missing entirely,
+    # so the AI could never ask about them regardless of how the interview
+    # went. Added to every module that already asks the other SOCRATES fields;
+    # left off fever/respiratory/routine_checkup, whose field sets were
+    # deliberately narrower than full SOCRATES to begin with.
     "allopathy": {
-        "general": {"site", "onset", "character", "radiation", "associations", "severity"},
-        "chest_pain": {"site", "onset", "character", "radiation", "associations", "severity"},
+        "general": {"site", "onset", "character", "radiation", "associations", "time_course", "exacerbating_relieving", "severity"},
+        "chest_pain": {"site", "onset", "character", "radiation", "associations", "time_course", "exacerbating_relieving", "severity"},
         "fever": {"onset", "associations", "severity"},
         "respiratory": {"onset", "associations", "severity"},
-        "abdominal": {"site", "onset", "character", "associations", "severity"},
-        "headache": {"onset", "character", "associations", "severity"},
-        "joint_pain": {"site", "onset", "character", "severity"},
+        "abdominal": {"site", "onset", "character", "associations", "time_course", "exacerbating_relieving", "severity"},
+        "headache": {"onset", "character", "associations", "time_course", "exacerbating_relieving", "severity"},
+        "joint_pain": {"site", "onset", "character", "time_course", "exacerbating_relieving", "severity"},
         "routine_checkup": {"onset", "associations"},
     },
     # Dashavidha Pariksha — the classical ten-fold Ayurvedic examination.
@@ -56,15 +63,26 @@ VALID_FIELDS = {
     # prakriti, agni, koshtha and ahara_vihara are deliberately NOT here: the
     # structured form on the 'details' sub-screen already collects those four as
     # constrained multiple-choice, which is both faster for the patient and
-    # cleaner data than free text. The AI covers the remaining Dashavidha
-    # parameters, so between the two the patient is assessed across the whole
-    # ten-fold examination without being asked the same thing twice.
+    # cleaner data than free text.
     #
-    # 8 AI questions + 4 structured = 12 Dashavidha data points per encounter.
+    # The official PS26047 Dashavidha Pariksha list is: Prakriti, Vikriti, Sara,
+    # Samhanana, Pramana, Satmya, Sattva, Ahara Shakti, Vyayama Shakti, Vaya.
+    # A prior version of this whitelist substituted 'agni'/'koshtha' for
+    # 'ahara_shakti' — Agni (digestive fire) and Ahara Shakti (capacity to
+    # consume/tolerate food) are related but distinct in classical texts, and
+    # only Ahara Shakti is one of the named ten. Corrected: ahara_shakti added,
+    # agni/koshtha kept anyway (structured form) since the PS background section
+    # separately names them as part of the broader Ayurvedic history, alongside
+    # Nidana (causative factors) — also added here, since only the AI-driven
+    # free-text format actually fits "what brings this on or makes it worse",
+    # whereas the other four structured fields are closed-choice by nature.
+    #
+    # 10 AI questions (all ten Dashavidha params, minus Prakriti which the
+    # structured form asks) + 4 structured = 14 Ayurvedic data points/encounter.
     "ayush": {
         "general": {
-            "vikriti", "sara", "samhanana", "pramana",
-            "satmya", "sattva", "vyayama_shakti", "vaya",
+            "vikriti", "sara", "samhanana", "pramana", "satmya",
+            "sattva", "ahara_shakti", "vyayama_shakti", "vaya", "nidana",
         },
     },
 }
@@ -79,8 +97,19 @@ AYUSH_FIELD_GUIDANCE = {
     "pramana": "body proportions and measurements — height/weight/build relative to normal",
     "satmya": "what the patient is habituated and well-suited to — accustomed diet, climate, routine",
     "sattva": "mental strength and resilience — how the patient copes with stress, pain and difficulty",
+    "ahara_shakti": "capacity to consume and properly tolerate food — how much the patient can eat comfortably in one sitting",
     "vyayama_shakti": "capacity for physical exertion — how much activity or exercise can be sustained before tiring",
     "vaya": "age and life stage (bala/madhyama/vriddha) and how the body is behaving relative to that stage",
+    "nidana": "the causative or aggravating factor — what specific food, weather, season, activity or stress seems to bring this on or make it worse",
+}
+
+# Guidance for the two SOCRATES fields that were entirely missing before (see
+# VALID_FIELDS comment) — these are the two most likely to tempt the model
+# into textbook phrasing ("temporal progression", "exacerbating/relieving
+# factors") if it isn't told plainly what to ask instead.
+ALLOPATHY_FIELD_GUIDANCE = {
+    "time_course": "how the symptom has changed since it started — getting better, getting worse, staying the same, or coming and going",
+    "exacerbating_relieving": "what makes it better or worse — specific activities, positions, foods, medicines, rest",
 }
 
 SYSTEM_INJECTION_DEFENSE = (
@@ -96,16 +125,37 @@ def _track_fields(track: str, module: str) -> set[str]:
 
 
 def _build_system_prompt(track: str, module: str, remaining_fields: set[str]) -> str:
-    scope = (
-        "You are conducting a Dashavidha Pariksha (the classical ten-fold Ayurvedic "
-        "examination). Every question must be about the specific Ayurvedic parameter "
-        "named in target_field and nothing else. Do not ask generic clinical or "
-        "allopathic questions. Ask in plain language a patient can answer without "
-        "knowing any Sanskrit term. "
-        + "Parameter meanings: "
-        + "; ".join(f"{name} = {meaning}" for name, meaning in sorted(AYUSH_FIELD_GUIDANCE.items()) if name in remaining_fields)
-        + ". "
-    ) if track == "ayush" else ""
+    if track == "ayush":
+        scope = (
+            "You are conducting a Dashavidha Pariksha (the classical ten-fold Ayurvedic "
+            "examination). Every question must be about the specific Ayurvedic parameter "
+            "named in target_field and nothing else. Do not ask generic clinical or "
+            "allopathic questions. Ask in plain language a patient can answer without "
+            "knowing any Sanskrit term. "
+            + "Parameter meanings: "
+            + "; ".join(f"{name} = {meaning}" for name, meaning in sorted(AYUSH_FIELD_GUIDANCE.items()) if name in remaining_fields)
+            + ". "
+        )
+    else:
+        # Same plain-language mandate for allopathy — this is what the "doctors
+        # don't ask about your trachea, they ask if breathing hurts" complaint
+        # was actually about. Guidance only exists for the two fields most
+        # likely to tempt textbook phrasing; the rest (site/onset/character/...)
+        # already read naturally as target_field names, so no mapping needed.
+        applicable_guidance = {n: m for n, m in ALLOPATHY_FIELD_GUIDANCE.items() if n in remaining_fields}
+        scope = (
+            "You are taking a SOCRATES-style clinical history. Ask the way a doctor "
+            "actually speaks to a patient in plain conversation — never use clinical "
+            "or textbook terms (e.g. never say 'exacerbating factors', 'radiation', "
+            "'quadrant', 'epigastrium' — ask 'what makes it worse', 'does it spread "
+            "anywhere', 'where exactly', 'upper stomach' instead). "
+            + (
+                "Parameter meanings: "
+                + "; ".join(f"{name} = {meaning}" for name, meaning in sorted(applicable_guidance.items()))
+                + ". "
+                if applicable_guidance else ""
+            )
+        )
 
     return (
         "You generate exactly one next clinical intake question for MediKiosk. "

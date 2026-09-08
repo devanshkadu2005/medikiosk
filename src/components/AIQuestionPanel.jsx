@@ -37,7 +37,7 @@ export default function AIQuestionPanel({
   const { t } = useTranslation();
   const seed = SEED_QUESTION[careMode] || SEED_QUESTION.allopathy;
   const [question, setQuestion] = useState(seed);
-  const [progress, setProgress] = useState({ asked: 0, total: careMode === 'ayush' ? 8 : 6 });
+  const [progress, setProgress] = useState({ asked: 0, total: careMode === 'ayush' ? 10 : 6 });
   const [answer, setAnswer] = useState('');
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -83,7 +83,7 @@ export default function AIQuestionPanel({
 
   useEffect(() => {
     setQuestion(seed);
-    setProgress({ asked: 0, total: careMode === 'ayush' ? 8 : 6 });
+    setProgress({ asked: 0, total: careMode === 'ayush' ? 10 : 6 });
     setAnswer('');
     setHistory([]);
     setComplete(false);
