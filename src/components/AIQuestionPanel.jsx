@@ -30,6 +30,7 @@ export default function AIQuestionPanel({
   chiefComplaint,
   careMode,
   module,
+  voiceTranscript,
   onAnswer,
   onFallback,
   onComplete
@@ -40,6 +41,14 @@ export default function AIQuestionPanel({
   const [progress, setProgress] = useState({ asked: 0, total: careMode === 'ayush' ? 10 : 6 });
   const [answer, setAnswer] = useState('');
   const [history, setHistory] = useState([]);
+
+  // Dual-mode: the parent only forwards a transcript while this panel is the
+  // active sub-screen, so any non-empty value here is genuinely meant for
+  // this question. Live-updates the textarea the same way the chief-complaint
+  // field already does, so the patient can review/edit before submitting.
+  useEffect(() => {
+    if (voiceTranscript) setAnswer(voiceTranscript);
+  }, [voiceTranscript]);
   const [loading, setLoading] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState('');

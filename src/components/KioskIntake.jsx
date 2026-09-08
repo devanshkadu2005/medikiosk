@@ -16,7 +16,7 @@ import ClinicalDecisionTreeWizard from './ClinicalDecisionTreeWizard';
 import AIQuestionPanel from './AIQuestionPanel';
 import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
-import { speak } from '../services/speech';
+import { speak, LANG_TAGS } from '../services/speech';
 import { useTranslation } from 'react-i18next';
 
 // Per-track visit-type categories — single source of truth for both the primary
@@ -287,7 +287,9 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = language === 'hi' ? 'hi-IN' : 'en-US';
+      // Was hardcoded to only en-US/hi-IN — voice input silently degraded for
+      // any of the other 4 supported languages. Same LANG_TAGS map as TTS.
+      recognition.lang = LANG_TAGS[language] || 'en-US';
 
       recognition.onresult = (event) => {
         let transcriptStr = '';
@@ -307,14 +309,24 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           return; // do not attempt category detection yet
         }
 
-        // Post-complaint: voice can still switch category context
-        const lower = transcriptStr.toLowerCase();
-        if (lower.includes('routine') || lower.includes('checkup') || lower.includes('सामान्य')) {
-          applyRoutineCheckupDefaults();
-        } else if (lower.includes('chest') || lower.includes('heart') || lower.includes('सीने')) {
-          handleCategorySelect('chest_pain');
-        } else if (lower.includes('fever') || lower.includes('बुखार')) {
-          handleCategorySelect('fever');
+        // Keyword-based category switching only makes sense while the patient
+        // is actually looking at the category picker. Previously this ran on
+        // every voice result regardless of sub-screen, so a patient speaking
+        // their answer to a follow-up question ("the fever comes and goes")
+        // could silently flip the category mid-interview — the category
+        // determines VALID_FIELDS' size, so the "Question N of M" total would
+        // jump without warning. Spec dual-mode ("every question answerable by
+        // speaking or tapping") is satisfied for the follow-up step below
+        // instead, by feeding the transcript into the AI answer box.
+        if (subStep === 'category') {
+          const lower = transcriptStr.toLowerCase();
+          if (lower.includes('routine') || lower.includes('checkup') || lower.includes('सामान्य')) {
+            applyRoutineCheckupDefaults();
+          } else if (lower.includes('chest') || lower.includes('heart') || lower.includes('सीने')) {
+            handleCategorySelect('chest_pain');
+          } else if (lower.includes('fever') || lower.includes('बुखार')) {
+            handleCategorySelect('fever');
+          }
         }
       };
 
@@ -333,7 +345,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     return () => {
       if (recognition) try { recognition.stop(); } catch (e) {}
     };
-  }, [isListening, language, chiefComplaintSubmitted]);
+  }, [isListening, language, chiefComplaintSubmitted, subStep]);
 
   const speakPrompt = (text) => {
     setAiSpeechPrompt(text);
@@ -890,6 +902,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               chiefComplaint={chiefComplaint}
               careMode={careMode}
               module={selectedCategory}
+              // Only fed while this panel is actually on screen — spec dual-
+              // mode ("every question answerable by speaking or tapping").
+              // Scoped to subStep === 'followup' so speaking an answer here
+              // can never be misread as a category-switch keyword elsewhere.
+              voiceTranscript={subStep === 'followup' ? voiceTranscript : ''}
               onAnswer={(targetField, value) => setAiAnswers(prev => ({ ...prev, [targetField]: value }))}
               onFallback={() => setAiFallback(true)}
               onComplete={() => setAiIntakeComplete(true)}

@@ -16,7 +16,11 @@
 // BCP-47 tags the Web Speech API expects. Bare 2-letter i18next codes
 // ('hi', 'ta'...) are not reliably matched to an installed voice — Windows/
 // Chrome list voices as 'hi-IN', 'ta-IN', etc.
-const LANG_TAGS = {
+// Exported so speech-to-text (KioskIntake's SpeechRecognition setup) can use
+// the same map — recognition.lang was previously hardcoded to only en-US/
+// hi-IN, so voice input silently stopped working correctly the moment a
+// patient picked Tamil/Telugu/Marathi/Bengali at the language gate.
+export const LANG_TAGS = {
   en: 'en-US',
   hi: 'hi-IN',
   ta: 'ta-IN',
