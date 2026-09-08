@@ -16,6 +16,41 @@ import AIQuestionPanel from './AIQuestionPanel';
 import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
 
+// Per-track visit-type categories — single source of truth for both the primary
+// category grid below (its selection also feeds AIQuestionPanel's `module` prop)
+// and the compact fallback tabs further down. These used to be two separately
+// hardcoded lists that had drifted apart: the grid showed the same 4 fixed
+// cards regardless of track — including "AYUSH Wellness" to an Allopathy
+// patient — while the tabs already had correct per-track lists. One array now,
+// read from both places, so they can never diverge again.
+const AYURVEDA_CATEGORIES = [
+  { id: 'ayush_wellness', label: '🌿 Ayurveda Prakriti & Tridosha', icon: Feather, accent: 'green', description: 'Prakriti assessment, Agni evaluation & Ayurvedic counseling.' },
+  { id: 'fever', label: 'Jwara (Fever & Infection)', icon: Thermometer, accent: 'amber', description: 'High temperature, flu-like symptoms & chills.' },
+  { id: 'abdominal', label: 'Annavaha Srotas (Agni & Digestion)', icon: Activity, accent: 'amber', description: 'Digestive fire imbalance, bloating or irregular elimination.' },
+  { id: 'respiratory', label: 'Pranavaha Srotas (Cough & Breath)', icon: Wind, accent: 'amber', description: 'Cough, breathlessness or chest congestion.' },
+  { id: 'routine_checkup', label: 'Routine Ayurveda OPD Checkup', icon: CheckCircle2, accent: 'green', description: 'General wellness & routine Ayurvedic evaluation.' }
+];
+
+const ALLOPATHY_CATEGORIES = [
+  { id: 'chest_pain', label: 'Chest Pain / Heart', icon: Heart, accent: 'red', description: 'Squeezing pressure, breathlessness or pain radiating to arm.' },
+  { id: 'fever', label: 'Fever & Infection', icon: Thermometer, accent: 'amber', description: 'High temperature, flu-like symptoms & chills.' },
+  { id: 'abdominal', label: 'Stomach / Abdominal', icon: Activity, accent: 'amber', description: 'Abdominal pain, bloating, nausea or digestive discomfort.' },
+  { id: 'respiratory', label: 'Cough / Breathlessness', icon: Wind, accent: 'amber', description: 'Persistent cough, wheeze or shortness of breath.' },
+  { id: 'headache', label: 'Headache / Dizziness', icon: Brain, accent: 'amber', description: 'Headache, dizziness or lightheadedness.' },
+  { id: 'routine_checkup', label: 'Routine OPD Checkup', icon: CheckCircle2, accent: 'green', description: 'General wellness, BP, Sugar & Routine Physical Evaluation.' }
+];
+
+// Complete, literal Tailwind class strings only, picked between via a plain
+// object lookup — the CDN JIT compiler needs each full class name to appear
+// as-written somewhere for it to generate CSS for it. A template string built
+// from a runtime hex value (e.g. `bg-[${cat.accent}]/15`) would never appear
+// as that literal text anywhere, so it silently renders no color at all.
+const CATEGORY_ACCENT_CLASSES = {
+  green: { active: 'bg-[#1F7A3D]/15 border-[#1F7A3D]', iconBg: 'bg-[#1F7A3D]/20 text-[#1F7A3D]' },
+  amber: { active: 'bg-[#9A6B10]/15 border-[#9A6B10]', iconBg: 'bg-[#9A6B10]/20 text-[#9A6B10]' },
+  red: { active: 'bg-[#A62139]/15 border-[#A62139]', iconBg: 'bg-[#A62139]/20 text-[#A62139]' }
+};
+
 export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser, careTrack }) {
   const isHindi = language === 'hi';
   // Step State: 1 = Patient Auth / Sign Up, 2 = Multimodal Voice & Touch Intake, 3 = Medical Document OCR, 4 = Review & Submit
@@ -753,94 +788,37 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           {/* ── All downstream UI is gated behind chiefComplaintSubmitted ──────── */}
           {chiefComplaintSubmitted && (
             <>
-          {/* CATEGORY SELECTOR CARDS (ROUTINE CHECKUP VS FEVER VS CHEST PAIN VS AYUSH) */}
+          {/* CATEGORY SELECTOR CARDS — track-aware, single source of truth
+              defined above (AYURVEDA_CATEGORIES / ALLOPATHY_CATEGORIES). No
+              longer 4 fixed cards regardless of track. */}
           <div className="bg-[#FFFFFF] border border-[#F7F4E1] rounded-2xl p-5 shadow-xl space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F7F4E1]/80 pb-2">
-              <span className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block">
-                Select Intake Visit Type
-              </span>
-              <button
-                onClick={applyRoutineCheckupDefaults}
-                className="text-xs text-[#245229] hover:underline font-bold flex items-center gap-1"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Reset to Routine Checkup
-              </button>
-            </div>
+            <span className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block border-b border-[#F7F4E1]/80 pb-2">
+              Select Intake Visit Type
+            </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {/* Option 1: ROUTINE CHECKUP */}
-              <button
-                onClick={() => handleCategorySelect('routine_checkup')}
-                className={`p-4 rounded-xl border text-left transition-all ${
-                  selectedCategory === 'routine_checkup'
-                    ? 'bg-[#1F7A3D]/15 border-[#1F7A3D] shadow-sm'
-                    : 'bg-[#FFFDF1] border-[#F7F4E1] hover:border-[#EFEAD5]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="p-1.5 rounded-lg bg-[#1F7A3D]/20 text-[#1F7A3D]">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </span>
-                  <h4 className="font-bold text-xs text-[#142618]">Routine OPD Checkup</h4>
-                </div>
-                <p className="text-xs text-[#4E6552]">General wellness, BP, Sugar & Routine Physical Evaluation.</p>
-              </button>
-
-              {/* Option 2: AYUSH WELLNESS */}
-              <button
-                onClick={() => handleCategorySelect('ayush_wellness')}
-                className={`p-4 rounded-xl border text-left transition-all ${
-                  selectedCategory === 'ayush_wellness'
-                    ? 'bg-[#9A6B10]/15 border-[#9A6B10] shadow-sm'
-                    : 'bg-[#FFFDF1] border-[#F7F4E1] hover:border-[#EFEAD5]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="p-1.5 rounded-lg bg-[#9A6B10]/20 text-[#9A6B10]">
-                    <Feather className="w-4 h-4" />
-                  </span>
-                  <h4 className="font-bold text-xs text-[#142618]">Ayurveda Wellness</h4>
-                </div>
-                <p className="text-xs text-[#4E6552]">Prakriti assessment, Agni evaluation & Ayurvedic counseling.</p>
-              </button>
-
-              {/* Option 3: FEVER */}
-              <button
-                onClick={() => handleCategorySelect('fever')}
-                className={`p-4 rounded-xl border text-left transition-all ${
-                  selectedCategory === 'fever'
-                    ? 'bg-[#9A6B10]/15 border-[#9A6B10] shadow-sm'
-                    : 'bg-[#FFFDF1] border-[#F7F4E1] hover:border-[#EFEAD5]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="p-1.5 rounded-lg bg-[#9A6B10]/20 text-[#9A6B10]">
-                    <Thermometer className="w-4 h-4" />
-                  </span>
-                  <h4 className="font-bold text-xs text-[#142618]">Fever & Infection</h4>
-                </div>
-                <p className="text-xs text-[#4E6552]">High temperature, flu-like symptoms & chills.</p>
-              </button>
-
-              {/* Option 4: CHEST PAIN / EMERGENCY */}
-              <button
-                onClick={() => handleCategorySelect('chest_pain')}
-                className={`p-4 rounded-xl border text-left transition-all ${
-                  selectedCategory === 'chest_pain'
-                    ? 'bg-[#A62139]/15 border-[#A62139] shadow-sm'
-                    : 'bg-[#FFFDF1] border-[#F7F4E1] hover:border-[#EFEAD5]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="p-1.5 rounded-lg bg-[#A62139]/20 text-[#A62139]">
-                    <Heart className="w-4 h-4 fill-current" />
-                  </span>
-                  <h4 className="font-bold text-xs text-[#142618]">Chest Pain / Emergency</h4>
-                </div>
-                <p className="text-xs text-[#4E6552]">Squeezing pressure, breathlessness or pain radiating to arm.</p>
-              </button>
+              {(careMode === 'ayush' ? AYURVEDA_CATEGORIES : ALLOPATHY_CATEGORIES).map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => handleCategorySelect(cat.id)}
+                  className={`p-4 rounded-xl border text-left transition-all ${
+                    selectedCategory === cat.id
+                      ? `${CATEGORY_ACCENT_CLASSES[cat.accent].active} shadow-sm`
+                      : 'bg-[#FFFDF1] border-[#F7F4E1] hover:border-[#EFEAD5]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={`p-1.5 rounded-lg ${CATEGORY_ACCENT_CLASSES[cat.accent].iconBg}`}>
+                      <cat.icon className="w-4 h-4" />
+                    </span>
+                    <h4 className="font-bold text-xs text-[#142618]">{cat.label}</h4>
+                  </div>
+                  <p className="text-xs text-[#4E6552]">{cat.description}</p>
+                </button>
+              ))}
             </div>
           </div>
+
 
           {/* Body Map — shown ONLY when chief_complaint contains pain keywords.
               Guard: complaintHasPain(chiefComplaint) must be true.
@@ -875,26 +853,16 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   ran — selectedCategory was fixed by whatever the chief-complaint flow
                   set upstream. His AYUSH-vs-allopathy tab set is real, currently-missing
                   functionality, so it moves here rather than being dropped along with
-                  the duplicate modal it used to live inside. */}
+                  the duplicate modal it used to live inside.
+                  Now reads from the same AYURVEDA_CATEGORIES / ALLOPATHY_CATEGORIES as
+                  the primary grid above instead of its own separate inline list — the
+                  inline copy included an 'ayush_wellness' entry on the allopathy side,
+                  the exact cross-track leak this task exists to close. */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                {(careMode === 'ayush' ? [
-                  { id: 'ayush_wellness', label: '🌿 Ayurveda Prakriti & Tridosha' },
-                  { id: 'fever', label: 'Jwara (Fever & Infection)' },
-                  { id: 'abdominal', label: 'Annavaha Srotas (Agni & Digestion)' },
-                  { id: 'respiratory', label: 'Pranavaha Srotas (Cough & Breath)' },
-                  { id: 'routine_checkup', label: 'Routine Ayurveda OPD Checkup' }
-                ] : [
-                  { id: 'chest_pain', label: 'Chest Pain / Heart' },
-                  { id: 'fever', label: 'Fever & Infection' },
-                  { id: 'abdominal', label: 'Stomach / Abdominal' },
-                  { id: 'respiratory', label: 'Cough / Breathlessness' },
-                  { id: 'headache', label: 'Headache / Dizziness' },
-                  { id: 'ayush_wellness', label: '🌿 AYUSH Wellness' },
-                  { id: 'routine_checkup', label: 'Routine OPD Checkup' }
-                ]).map((cat) => (
+                {(careMode === 'ayush' ? AYURVEDA_CATEGORIES : ALLOPATHY_CATEGORIES).map((cat) => (
                   <button
                     key={cat.id}
-                    onClick={() => setSelectedCategory(cat.id)}
+                    onClick={() => handleCategorySelect(cat.id)}
                     className={`px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all border cursor-pointer ${
                       selectedCategory === cat.id
                         ? careMode === 'ayush' ? 'bg-[#1F7A3D] text-white border-[#1F7A3D] shadow font-extrabold' : 'bg-[#59C749] text-[#142618] border-[#4EBD3E] shadow'
