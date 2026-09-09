@@ -17,12 +17,31 @@ def create_patient_document(abha_id, full_name, age, gender, phone, language="en
         "created_at": datetime.now(timezone.utc).isoformat()
     }
 
-def create_encounter_document(patient_id, abha_id, care_mode, symptom_category, answers, vitals, triage, scanned_doc, fhir_payload):
-    """MongoDB Document Schema for Encounters Collection."""
+def create_encounter_document(patient_id, abha_id, care_mode, symptom_category, answers, vitals, triage, scanned_doc, fhir_payload, patient_info=None, chief_complaint=None):
+    """MongoDB Document Schema for Encounters Collection.
+
+    patient_info: the full {full_name, age, gender, phone} the frontend sends —
+    previously accepted here but never actually stored, only patient_id/abha_id
+    were kept. Every GET /api/encounters (which the doctor queue re-fetches on
+    every login/navigation, not just once) reconstructed encounters from this
+    document and had no real name to work with, so the frontend's own fallback
+    chain silently defaulted every encounter to "Rajesh Verma" regardless of
+    who actually submitted it — confirmed live: a freshly signed-up patient's
+    submitted encounter showed the demo default name in the doctor's queue
+    the moment anything else triggered a queue refresh.
+
+    chief_complaint: the patient's own words, kept separate from
+    symptom_category (the categorized bucket, e.g. "Chest Pain / Heart") —
+    the caller previously collapsed both into the single symptom_category
+    slot, preferring chief_complaint when present, so a GET refresh replaced
+    the clean category label the doctor queue displays with a raw sentence.
+    """
     return {
         "encounter_id": f"ENC-{int(datetime.now(timezone.utc).timestamp())}",
         "patient_id": str(patient_id),
         "abha_id": abha_id,
+        "patient": patient_info or {},
+        "chief_complaint": chief_complaint or "",
         "care_mode": care_mode, # "allopathy" | "ayush"
         "symptom_category": symptom_category,
         "answers": answers, # SOCRATES & AYUSH Dashavidha Pariksha

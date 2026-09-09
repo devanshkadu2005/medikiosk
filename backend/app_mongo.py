@@ -402,12 +402,14 @@ def mongo_encounters():
             patient_info.get("abha_id", "91-8840-2910-4491"),
             patient_info.get("abha_id", "91-8840-2910-4491"),
             data.get("careMode", "allopathy"),
-            data.get("chief_complaint") or data.get("symptomCategory", "Routine Checkup"),
+            data.get("symptomCategory", "Routine Checkup"),
             answers,
             vitals,
             triage,
             scanned_doc,
-            fhir_payload
+            fhir_payload,
+            patient_info=patient_info,
+            chief_complaint=data.get("chief_complaint", "")
         )
 
         if IS_MONGO_ONLINE:
