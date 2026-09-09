@@ -9,18 +9,23 @@ Same dual-mode pattern as abdm_service.py:
   success=False with is_live=False so callers keep using the existing
   browser Web Speech API (src/services/speech.js) untouched.
 
-Flow (per https://dibd-bhashini.gitbook.io/bhashini-apis):
+Flow (per https://bhashini.gitbook.io/bhashini-apis):
   1. Pipeline Config Call (mandatory) -> returns callback_url + per-task
      serviceId + a compute-call authorization key.
   2. Pipeline Compute Call (mandatory) -> does the actual ASR/MT/TTS.
 
-To go live: sign up at https://bhashini.gov.in/ulca/profile, generate a
-ULCA API key, then set BHASHINI_USER_ID and BHASHINI_ULCA_API_KEY. No code
-changes needed - this is a paste-in-the-key operation.
+To go live: the newer dashboard.bhashini.co.in "Udyat" flow shows two values
+per app - UDYAT KEY and INFERENCE. Set BHASHINI_USER_ID (the app id) and
+BHASHINI_UDYAT_KEY (= the UDYAT KEY value) in .env; run verify_bhashini.py
+once to confirm the compute-call auth this account actually needs. If it
+turns out to be the static INFERENCE key rather than the Config response's
+dynamic key, also set BHASHINI_INFERENCE_KEY and _get_pipeline_config below
+will use it instead - no other code changes needed either way.
 """
 
 import os
-import base64
+import json
+import threading
 import requests
 
 CONFIG_URL = "https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPipeline"
@@ -28,19 +33,48 @@ CONFIG_URL = "https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPip
 DEFAULT_PIPELINE_ID = "64392f96daac500b55c543cd"
 
 BHASHINI_USER_ID = os.environ.get("BHASHINI_USER_ID", "")
-BHASHINI_ULCA_API_KEY = os.environ.get("BHASHINI_ULCA_API_KEY", "")
+# BHASHINI_UDYAT_KEY is the newer dashboard's name for the same credential
+# ULCA's docs call ulcaApiKey - accept either env var name.
+BHASHINI_ULCA_API_KEY = (
+    os.environ.get("BHASHINI_ULCA_API_KEY", "") or os.environ.get("BHASHINI_UDYAT_KEY", "")
+)
+# Optional: only set this if verify_bhashini.py finds the dynamic per-Config-
+# response key does NOT authenticate the Compute call for this account.
+BHASHINI_INFERENCE_KEY = os.environ.get("BHASHINI_INFERENCE_KEY", "")
 BHASHINI_PIPELINE_ID = os.environ.get("BHASHINI_PIPELINE_ID", DEFAULT_PIPELINE_ID)
 
 # kiosk language code -> Bhashini/ULCA language code (same ISO codes we already use)
 LANG_MAP = {"en": "en", "hi": "hi", "ta": "ta", "te": "te", "mr": "mr", "bn": "bn"}
+
+# TTS is asked to say the same finite pool of prompts over and over (decision
+# tree questions/options, onboarding greetings) - caching the audio means a
+# demo only ever pays the network round-trip once per phrase, not once per
+# question asked. One JSON file is plenty at kiosk scale (a few hundred
+# phrases x 6 languages); a per-key file store would only matter past that.
+# ponytail: single process-wide lock guards the file; fine for this dev
+# server's single-process Flask run, would need per-key locking under gunicorn.
+_CACHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bhashini_tts_cache.json")
+_cache_lock = threading.Lock()
+
+
+def _load_tts_cache() -> dict:
+    if os.path.exists(_CACHE_PATH):
+        try:
+            with open(_CACHE_PATH, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
 
 
 class BhashiniService:
     def __init__(self):
         self.user_id = BHASHINI_USER_ID
         self.api_key = BHASHINI_ULCA_API_KEY
+        self.inference_key = BHASHINI_INFERENCE_KEY
         self.pipeline_id = BHASHINI_PIPELINE_ID
         self._config_cache = {}  # task_type -> config call response
+        self._tts_cache = _load_tts_cache()
 
     def is_live_available(self) -> bool:
         return bool(self.user_id and self.api_key)
@@ -68,11 +102,17 @@ class BhashiniService:
         data = resp.json()
 
         task_config = data["pipelineResponseConfig"][0]["config"][0]
-        auth = data["pipelineInferenceAPIEndPoint"]["inferenceApiKey"]
+        if self.inference_key:
+            # verify_bhashini.py determined this account's Compute call needs
+            # the dashboard's static INFERENCE key, not the dynamic one below.
+            auth_header = {"Authorization": self.inference_key}
+        else:
+            auth = data["pipelineInferenceAPIEndPoint"]["inferenceApiKey"]
+            auth_header = {auth["name"]: auth["value"]}
         result = {
             "serviceId": task_config["serviceId"],
             "callback_url": data["pipelineInferenceAPIEndPoint"]["callbackUrl"],
-            "auth_header": {auth["name"]: auth["value"]},
+            "auth_header": auth_header,
         }
         self._config_cache[cache_key] = result
         return result
@@ -144,6 +184,14 @@ class BhashiniService:
                         sampling_rate: int = 8000) -> dict:
         """TTS: text -> base64 WAV audio, spoken in the patient's own language."""
         lang = LANG_MAP.get(language, "en")
+        if not text:
+            return {"success": False, "is_live": False, "reason": "empty text"}
+
+        cache_key = f"{lang}|{gender}|{text}"
+        cached = self._tts_cache.get(cache_key)
+        if cached:
+            return {"success": True, "is_live": True, "audioContent": cached, "from_cache": True}
+
         if not self.is_live_available():
             return {"success": False, "is_live": False, "reason": "Bhashini credentials not configured"}
         try:
@@ -167,10 +215,20 @@ class BhashiniService:
             )
             resp.raise_for_status()
             audio_b64 = resp.json()["pipelineResponse"][0]["audio"][0]["audioContent"]
+            self._cache_tts(cache_key, audio_b64)
             return {"success": True, "is_live": True, "audioContent": audio_b64}
         except Exception as e:
             print(f"[Bhashini Service] TTS fallback to browser voice: {e}")
             return {"success": False, "is_live": False, "reason": str(e)}
+
+    def _cache_tts(self, cache_key: str, audio_b64: str) -> None:
+        with _cache_lock:
+            self._tts_cache[cache_key] = audio_b64
+            try:
+                with open(_CACHE_PATH, "w", encoding="utf-8") as f:
+                    json.dump(self._tts_cache, f)
+            except Exception as e:
+                print(f"[Bhashini Service] Could not persist TTS cache: {e}")
 
 
 # Singleton service instance
@@ -188,6 +246,7 @@ def _demo():
     assert r["success"] is False and r["is_live"] is False
     r = svc.text_to_speech("hello", "hi")
     assert r["success"] is False and r["is_live"] is False
+    assert svc.text_to_speech("", "hi") == {"success": False, "is_live": False, "reason": "empty text"}
     print("bhashini_service self-check passed (fallback mode)")
 
 

@@ -188,9 +188,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   // Voice AI Recognition State
   const [isListening, setIsListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState('');
-  const [aiSpeechPrompt, setAiSpeechPrompt] = useState(
-    'Welcome to MediKiosk. What is bringing you in today? Please describe what is bothering you.'
-  );
+  const [aiSpeechPrompt, setAiSpeechPrompt] = useState(t('kiosk.welcomePrompt'));
 
   // Document OCR State
   const [scannedDoc, setScannedDoc] = useState(SAMPLE_OCR_TEMPLATES[0].extracted);
@@ -456,9 +454,9 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     if (complaintHasPain(trimmed)) {
       // Leave selectedCategory as-is (routine_checkup default) until the patient
       // uses the body map or category cards to further specify.
-      speakPrompt('Thank you. We noticed you mentioned pain. Please point to where on your body the pain is located.');
+      speakPrompt(t('kiosk.painFollowUpPrompt'));
     } else {
-      speakPrompt('Thank you. We\'ll now ask a few more questions about your concern.');
+      speakPrompt(t('kiosk.generalFollowUpPrompt'));
     }
   };
 
@@ -850,7 +848,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   setChiefComplaintInput('');
                   setChiefComplaint('');
                   applyRoutineCheckupDefaults();
-                  speakPrompt('Welcome to MediKiosk. What is bringing you in today? Please describe what is bothering you.');
+                  speakPrompt(t('kiosk.welcomePrompt'));
                 }}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
               >
