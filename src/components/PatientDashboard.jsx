@@ -51,6 +51,7 @@ export default function PatientDashboard({
     if (!enc) return;
     const isAyush = enc.careMode === 'ayush' || careMode === 'ayush';
     const pastHistoryStr = (enc.scannedDoc?.pastMedicalHistory || enc.scannedDoc?.diagnoses || []).join(', ') || 'No past chronic condition documented';
+    const surgicalHistoryStr = (enc.scannedDoc?.surgicalHistory || []).join(', ') || 'None documented';
     const medsStr = (enc.scannedDoc?.medications || []).map(m => `${m.name} ${m.dosage}`).join(', ') || 'None';
 
     const recordText = isAyush ? `=====================================================
@@ -83,6 +84,7 @@ Deha Tapamana (Temp): ${enc.vitals?.temperature_c || currentVitals.temperature_c
 
 AYURVEDIC DIAGNOSES & HERBAL FORMULATIONS:
 Diagnoses: ${pastHistoryStr}
+Surgical/Procedure History: ${surgicalHistoryStr}
 Prescribed Formulations: ${medsStr}
 
 VAIDYA CONSULTATION & PATHYA-APATHYA ADVICE:
@@ -111,6 +113,7 @@ Heart Rate: ${enc.vitals?.heart_rate_bpm || currentVitals.heart_rate_bpm} BPM
 
 PAST MEDICAL HISTORY & ACTIVE RX:
 Diagnoses: ${pastHistoryStr}
+Surgical/Procedure History: ${surgicalHistoryStr}
 Extracted Medications: ${medsStr}
 
 PHYSICIAN CONSULTATION NOTES:

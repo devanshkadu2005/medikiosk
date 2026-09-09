@@ -765,6 +765,28 @@ def parse_medical_text(text=""):
 
     past_history = list(set(past_history))
 
+    # 4B. PAST SURGICAL / PROCEDURE HISTORY — spec Module B names this as its
+    # own extraction target ("procedure/surgery history"), distinct from
+    # medical diagnoses above. Same pattern-and-split approach, separate list
+    # and output key so a doctor scanning the summary sees "prior surgery"
+    # as its own line rather than folded silently into medical history.
+    surgical_history = []
+    surgical_patterns = [
+        r'(?:surger(?:y|ies)|surgical history|operat(?:ed|ion)|s\/p|status post|underwent)[:\s]+(.*)',
+        r'(?:post[\s-]?op(?:erative)?)[:\s]+(.*)',
+    ]
+
+    for line in lines:
+        for sp in surgical_patterns:
+            sm = re.search(sp, line, re.I)
+            if sm:
+                found_proc = sm.group(1).strip()
+                if found_proc:
+                    items = [item.strip() for item in re.split(r'[,;.]', found_proc) if item.strip()]
+                    surgical_history.extend(items)
+
+    surgical_history = list(set(surgical_history))
+
     # 5. LAB PARAMETER EXTRACTION
     investigations = []
     # The name class must allow digits: without them "HbA1c" matched only its tail and
@@ -836,6 +858,7 @@ def parse_medical_text(text=""):
         "vitalsFromDoc": vitals_from_doc,
         "clinicalNotes": clinical_notes,
         "pastMedicalHistory": past_history,
+        "surgicalHistory": surgical_history,
         "diagnoses": past_history if past_history else ["Written Prescription Review"],
         "medications": medications,
         "investigations": investigations,

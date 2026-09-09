@@ -412,6 +412,10 @@ def _format_intake_data(payload: dict) -> str:
     if diagnoses:
         lines.append(f"Past medical history from documents: {', '.join(diagnoses)}")
 
+    surgical_history = scanned_doc.get("surgicalHistory") or []
+    if surgical_history:
+        lines.append(f"Past surgical/procedure history from documents: {', '.join(surgical_history)}")
+
     investigations = scanned_doc.get("investigations") or []
     if investigations:
         lines.append("Investigations from documents:")
