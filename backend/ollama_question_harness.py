@@ -316,18 +316,60 @@ def generate_question(
 # before sign-off — never auto-saved, same as every other AI output here.
 # ─────────────────────────────────────────────────────────────────────────
 
-SUMMARY_SYSTEM_PROMPT = (
+SUMMARY_SYSTEM_PROMPT_BASE = (
     "You are drafting a structured clinical intake summary for a physician to review. "
     "Use ONLY the facts given below — never invent a symptom, value, medication, or history "
     "item that was not provided. If a section has no data, write 'Not reported' for it; do "
-    "not guess or infer. Do not diagnose, do not suggest a treatment, do not prescribe, and "
-    "do not generate NAMASTE or ICD-11 codes — this is history-taking output only, for the "
-    "physician's own clinical judgement. Write in plain, concise clinical English, formatted "
-    "with these exact section headings, skipping headings the track doesn't apply to: "
-    "Chief Complaint / History of Present Illness / Past Medical & Surgical History / "
-    "Medications & Allergies / Review of Systems / Prior Investigations. "
+    "not guess or infer. Do not suggest a treatment or prescribe, and do not generate "
+    "NAMASTE or ICD-11 codes — this is history-taking output only, for the physician's own "
+    "clinical judgement. Write in plain, concise clinical English. "
     "Return plain text only, no markdown, no JSON, no preamble."
 )
+
+# A first version of this forced the allopathic SOCRATES headings onto every
+# track. For an Ayurveda encounter, that meant Prakriti/Vikriti/Agni/Koshtha/
+# Nidana — the actual Dashavidha data the patient was interviewed for — had
+# nowhere to go: the model dumped what little of it fit into a generic
+# "Review of Systems" catch-all and silently dropped the rest (verified: the
+# structured answers were confirmed present in the text sent to the model,
+# so this was the prompt forcing the wrong template, not missing data).
+# "Format with these headings: A / B / C" reads to the model as a header ROW
+# to reproduce, not a template to repeat once per section — verified: with 8
+# Ayurveda headings it printed all 8 labels on one line, then all 8 answers
+# on a second line below, correct content, unreadable layout (6 allopathic
+# headings happened not to trigger this, but the instruction was equally
+# ambiguous there — fixed for both rather than leaving a latent bug). Spelling
+# out the literal per-line shape removes the ambiguity regardless of count.
+ALLOPATHY_SUMMARY_FORMAT = (
+    "Do not diagnose. Write ONE line per section, each in the exact form "
+    "'<Heading>: <content>' — for example 'Chief Complaint: ...' on its own line, "
+    "then 'History of Present Illness: ...' on the next line, and so on. Sections, "
+    "in this order (write 'Not reported' as the content for any with no data, per "
+    "the instruction above — never skip a line or invent one): Chief Complaint, "
+    "History of Present Illness, "
+    "Past Medical & Surgical History, Medications & Allergies, Review of Systems, "
+    "Prior Investigations."
+)
+
+AYUSH_SUMMARY_FORMAT = (
+    "Write ONE line per section, each in the exact form '<Heading>: <content>' — "
+    "for example 'Chief Complaint: ...' on its own line, then 'Prakriti (Constitution): ...' "
+    "on the next line, and so on for every section that has data. Sections, in this order: "
+    "Chief Complaint, Prakriti (Constitution), Vikriti (Current Imbalance), "
+    "Agni & Ahara Shakti (Digestive Fire & Capacity), Koshtha (Bowel Nature), "
+    "Nidana (Causative or Aggravating Factors), Ahara-Vihara (Diet & Lifestyle), "
+    "Samprapti (Pathogenesis Synthesis). "
+    "Samprapti is the one section that is a SYNTHESIS, not a lookup: in 1-2 sentences, "
+    "describe the pattern connecting the dosha findings and Nidana already given above "
+    "(e.g. which dosha appears aggravated and by what) — this is standard Ayurvedic "
+    "history-taking synthesis, not an allopathic diagnosis, and must still be grounded "
+    "only in the parameters given; do not name a specific disease or prescribe a therapy."
+)
+
+
+def _build_summary_system_prompt(track: str) -> str:
+    fmt = AYUSH_SUMMARY_FORMAT if track == "ayush" else ALLOPATHY_SUMMARY_FORMAT
+    return SUMMARY_SYSTEM_PROMPT_BASE + " " + fmt
 
 
 def _format_intake_data(payload: dict) -> str:
@@ -388,8 +430,9 @@ def generate_case_summary(payload: dict, http_client: Any = requests) -> str:
     caller falls back to the existing rules-based highlights, same pattern
     as the question harness falling back to the decision tree."""
     intake_text = _format_intake_data(payload)
+    system_prompt = _build_summary_system_prompt(payload.get("care_mode", "allopathy"))
     messages = [
-        {"role": "system", "content": SUMMARY_SYSTEM_PROMPT + " " + SYSTEM_INJECTION_DEFENSE},
+        {"role": "system", "content": system_prompt + " " + SYSTEM_INJECTION_DEFENSE},
         {"role": "user", "content": intake_text},
     ]
     response = http_client.post(
