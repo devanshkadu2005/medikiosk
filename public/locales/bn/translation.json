@@ -220,6 +220,8 @@
     "proceedToIntake": "ক্লিনিক্যাল ইনটেকে যান",
     "otpTitle": "আধার OTP লিখুন",
     "otpSentNotice": "আপনার আধার-নিবন্ধিত মোবাইল নম্বরে একটি OTP পাঠানো হয়েছে।",
+    "otpTitleMobile": "মোবাইল OTP লিখুন",
+    "otpSentNoticeMobile": "আপনার মোবাইল নম্বরে একটি OTP পাঠানো হয়েছে।",
     "otpPlaceholder": "6-সংখ্যার OTP",
     "cancelBtn": "বাতিল করুন",
     "verifyCreateAbha": "যাচাই করুন ও আভা তৈরি করুন"

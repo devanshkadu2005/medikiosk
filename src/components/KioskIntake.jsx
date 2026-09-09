@@ -933,10 +933,12 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               <div className="bg-[#FFFFFF] border border-[#EFEAD5] rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#245229]" />
-                  <h3 className="font-bold text-[#142618]">{t('kiosk.otpTitle')}</h3>
+                  <h3 className="font-bold text-[#142618]">
+                    {signupMethod === 'aadhaar' ? t('kiosk.otpTitle') : t('kiosk.otpTitleMobile')}
+                  </h3>
                 </div>
                 <p className="text-xs text-[#4E6552]">
-                  {t('kiosk.otpSentNotice')}
+                  {signupMethod === 'aadhaar' ? t('kiosk.otpSentNotice') : t('kiosk.otpSentNoticeMobile')}
                   {signupOtpHint && <span className="block mt-1 font-mono text-[#9A6B10]">{signupOtpHint}</span>}
                 </p>
                 <input

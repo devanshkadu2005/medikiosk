@@ -220,6 +220,8 @@
     "proceedToIntake": "नैदानिक इनटेक पर जाएँ",
     "otpTitle": "आधार OTP दर्ज करें",
     "otpSentNotice": "आपके आधार-पंजीकृत मोबाइल नंबर पर एक OTP भेजा गया है।",
+    "otpTitleMobile": "मोबाइल OTP दर्ज करें",
+    "otpSentNoticeMobile": "आपके मोबाइल नंबर पर एक OTP भेजा गया है।",
     "otpPlaceholder": "6 अंकों का OTP",
     "cancelBtn": "रद्द करें",
     "verifyCreateAbha": "सत्यापित करें एवं आभा बनाएं"

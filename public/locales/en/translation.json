@@ -220,6 +220,8 @@
     "proceedToIntake": "Proceed to Clinical Intake",
     "otpTitle": "Enter Aadhaar OTP",
     "otpSentNotice": "An OTP was sent to your Aadhaar-registered mobile number.",
+    "otpTitleMobile": "Enter Mobile OTP",
+    "otpSentNoticeMobile": "An OTP was sent to your mobile number.",
     "otpPlaceholder": "6-digit OTP",
     "cancelBtn": "Cancel",
     "verifyCreateAbha": "Verify & Create ABHA"

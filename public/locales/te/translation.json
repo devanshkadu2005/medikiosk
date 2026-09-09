@@ -220,6 +220,8 @@
     "proceedToIntake": "క్లినికల్ ఇన్‌టేక్‌కు వెళ్లండి",
     "otpTitle": "ఆధార్ OTP నమోదు చేయండి",
     "otpSentNotice": "మీ ఆధార్-నమోదిత మొబైల్ నంబర్‌కు OTP పంపబడింది.",
+    "otpTitleMobile": "మొబైల్ OTP నమోదు చేయండి",
+    "otpSentNoticeMobile": "మీ మొబైల్ నంబర్‌కు OTP పంపబడింది.",
     "otpPlaceholder": "6-అంకెల OTP",
     "cancelBtn": "రద్దు చేయండి",
     "verifyCreateAbha": "ధృవీకరించి ఆభాను సృష్టించండి"

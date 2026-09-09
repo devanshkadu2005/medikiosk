@@ -220,6 +220,8 @@
     "proceedToIntake": "மருத்துவ இன்டேக்கிற்குச் செல்லவும்",
     "otpTitle": "ஆதார் OTP ஐ உள்ளிடவும்",
     "otpSentNotice": "உங்கள் ஆதார்-பதிவு செய்யப்பட்ட மொபைல் எண்ணுக்கு ஒரு OTP அனுப்பப்பட்டது.",
+    "otpTitleMobile": "மொபைல் OTP ஐ உள்ளிடவும்",
+    "otpSentNoticeMobile": "உங்கள் மொபைல் எண்ணுக்கு ஒரு OTP அனுப்பப்பட்டது.",
     "otpPlaceholder": "6-இலக்க OTP",
     "cancelBtn": "ரத்துசெய்",
     "verifyCreateAbha": "சரிபார்த்து ஆபாவை உருவாக்கவும்"

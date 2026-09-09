@@ -220,6 +220,8 @@
     "proceedToIntake": "नैदानिक इनटेककडे जा",
     "otpTitle": "आधार OTP टाका",
     "otpSentNotice": "तुमच्या आधार-नोंदणीकृत मोबाइल क्रमांकावर OTP पाठवला आहे.",
+    "otpTitleMobile": "मोबाइल OTP टाका",
+    "otpSentNoticeMobile": "तुमच्या मोबाइल क्रमांकावर OTP पाठवला आहे.",
     "otpPlaceholder": "6 अंकी OTP",
     "cancelBtn": "रद्द करा",
     "verifyCreateAbha": "सत्यापित करा व आभा तयार करा"
