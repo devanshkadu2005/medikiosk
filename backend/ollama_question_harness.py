@@ -319,11 +319,14 @@ def generate_question(
 SUMMARY_SYSTEM_PROMPT_BASE = (
     "You are drafting a structured clinical intake summary for a physician to review. "
     "Use ONLY the facts given below — never invent a symptom, value, medication, or history "
-    "item that was not provided. If a section has no data, write 'Not reported' for it; do "
-    "not guess or infer. Do not suggest a treatment or prescribe, and do not generate "
-    "NAMASTE or ICD-11 codes — this is history-taking output only, for the physician's own "
-    "clinical judgement. Write in plain, concise clinical English. "
-    "Return plain text only, no markdown, no JSON, no preamble."
+    "item that was not provided. If a section has no data of its own, write 'Not reported' "
+    "for it; do not guess or infer, and do NOT copy or repurpose an answer given for a "
+    "DIFFERENT section just to avoid writing 'Not reported' — each section reports only "
+    "the data that was actually collected under that section's own name, even if that means "
+    "most sections say 'Not reported' and only one has real content. Do not suggest a "
+    "treatment or prescribe, and do not generate NAMASTE or ICD-11 codes — this is "
+    "history-taking output only, for the physician's own clinical judgement. Write in "
+    "plain, concise clinical English. Return plain text only, no markdown, no JSON, no preamble."
 )
 
 # A first version of this forced the allopathic SOCRATES headings onto every
