@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   User, Mic, MicOff, Volume2, FileText, CheckCircle2, AlertTriangle, 
   ChevronRight, Heart, Brain, Wind, Activity, Feather, Upload, ShieldCheck, 
@@ -397,10 +397,105 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     }
   };
 
+  // Shared by both voice paths below (live browser SpeechRecognition results,
+  // and a completed Bhashini batch transcript) so the category-keyword
+  // switching logic isn't duplicated between them.
+  const applyVoiceTranscript = (transcriptStr) => {
+    setVoiceTranscript(transcriptStr);
+
+    // ── GUARD: category keyword matching must NOT run against empty/default
+    // state.  It only runs after the patient has submitted their chief
+    // complaint (chiefComplaintSubmitted === true).
+    // Before that, voice input feeds directly into the chief complaint field.
+    if (!chiefComplaintSubmitted) {
+      // Live-populate the chief complaint text area with voice input so the
+      // patient can review & confirm it.
+      setChiefComplaintInput(transcriptStr);
+      return; // do not attempt category detection yet
+    }
+
+    // Keyword-based category switching only makes sense while the patient
+    // is actually looking at the category picker. Previously this ran on
+    // every voice result regardless of sub-screen, so a patient speaking
+    // their answer to a follow-up question ("the fever comes and goes")
+    // could silently flip the category mid-interview — the category
+    // determines VALID_FIELDS' size, so the "Question N of M" total would
+    // jump without warning. Spec dual-mode ("every question answerable by
+    // speaking or tapping") is satisfied for the follow-up step below
+    // instead, by feeding the transcript into the AI answer box.
+    if (subStep === 'category') {
+      const lower = transcriptStr.toLowerCase();
+      if (lower.includes('routine') || lower.includes('checkup') || lower.includes('सामान्य')) {
+        applyRoutineCheckupDefaults();
+      } else if (lower.includes('chest') || lower.includes('heart') || lower.includes('सीने')) {
+        handleCategorySelect('chest_pain');
+      } else if (lower.includes('fever') || lower.includes('बुखार')) {
+        handleCategorySelect('fever');
+      }
+    }
+  };
+
+  // Bhashini ASR is a batch API (record -> upload -> transcript), not a
+  // continuous stream like browser SpeechRecognition — used for ta/te/mr/bn,
+  // where installed browser speech-recognition language packs are patchy to
+  // absent. en/hi keep the existing continuous SpeechRecognition path below,
+  // which works well and shouldn't be torn out just for interface symmetry.
+  const BHASHINI_ASR_LANGS = ['ta', 'te', 'mr', 'bn'];
+  const mediaRecorderRef = useRef(null);
+  const mediaChunksRef = useRef([]);
+  const mediaStreamRef = useRef(null);
+
+  const stopMediaStream = () => {
+    mediaStreamRef.current?.getTracks().forEach(t => t.stop());
+    mediaStreamRef.current = null;
+  };
+
+  const startBhashiniRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      mediaChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) mediaChunksRef.current.push(e.data); };
+      recorder.onstop = async () => {
+        stopMediaStream();
+        const blob = new Blob(mediaChunksRef.current, { type: recorder.mimeType });
+        try {
+          const { blobToBhashiniWav, blobToBase64 } = await import('../services/wavEncoder');
+          const wavBlob = await blobToBhashiniWav(blob);
+          const audioContent = await blobToBase64(wavBlob);
+          const res = await fetch('http://localhost:5000/api/bhashini/asr', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ audioContent, language, audioFormat: 'wav', samplingRate: 16000 })
+          });
+          const data = await res.json();
+          if (data.success && data.text) {
+            applyVoiceTranscript(data.text);
+          }
+          // No credentials configured / API error: data.success is false and
+          // we simply have no transcript for this recording — same as a
+          // browser SpeechRecognition session that caught no speech. Not an
+          // error state the patient needs to see; they can just try again or
+          // type instead, exactly as today.
+        } catch (err) {
+          console.warn('[Bhashini ASR] transcription failed:', err);
+        }
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+    } catch (err) {
+      console.warn('[Bhashini ASR] microphone unavailable:', err);
+      setIsListening(false);
+    }
+  };
+
   // Voice Speech Recognition setup
   useEffect(() => {
+    const useBhashiniAsr = BHASHINI_ASR_LANGS.includes(language);
     let recognition = null;
-    if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+
+    if (!useBhashiniAsr && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       recognition = new SpeechRecognition();
       recognition.continuous = true;
@@ -414,38 +509,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
         for (let i = event.resultIndex; i < event.results.length; i++) {
           transcriptStr += event.results[i][0].transcript;
         }
-        setVoiceTranscript(transcriptStr);
-
-        // ── GUARD: category keyword matching must NOT run against empty/default
-        // state.  It only runs after the patient has submitted their chief
-        // complaint (chiefComplaintSubmitted === true).
-        // Before that, voice input feeds directly into the chief complaint field.
-        if (!chiefComplaintSubmitted) {
-          // Live-populate the chief complaint text area with voice input so the
-          // patient can review & confirm it.
-          setChiefComplaintInput(transcriptStr);
-          return; // do not attempt category detection yet
-        }
-
-        // Keyword-based category switching only makes sense while the patient
-        // is actually looking at the category picker. Previously this ran on
-        // every voice result regardless of sub-screen, so a patient speaking
-        // their answer to a follow-up question ("the fever comes and goes")
-        // could silently flip the category mid-interview — the category
-        // determines VALID_FIELDS' size, so the "Question N of M" total would
-        // jump without warning. Spec dual-mode ("every question answerable by
-        // speaking or tapping") is satisfied for the follow-up step below
-        // instead, by feeding the transcript into the AI answer box.
-        if (subStep === 'category') {
-          const lower = transcriptStr.toLowerCase();
-          if (lower.includes('routine') || lower.includes('checkup') || lower.includes('सामान्य')) {
-            applyRoutineCheckupDefaults();
-          } else if (lower.includes('chest') || lower.includes('heart') || lower.includes('सीने')) {
-            handleCategorySelect('chest_pain');
-          } else if (lower.includes('fever') || lower.includes('बुखार')) {
-            handleCategorySelect('fever');
-          }
-        }
+        applyVoiceTranscript(transcriptStr);
       };
 
       recognition.onerror = (e) => {
@@ -454,14 +518,24 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       };
     }
 
-    if (isListening && recognition) {
-      try { recognition.start(); } catch (e) {}
-    } else if (recognition) {
-      try { recognition.stop(); } catch (e) {}
+    if (isListening) {
+      if (useBhashiniAsr) {
+        startBhashiniRecording();
+      } else if (recognition) {
+        try { recognition.start(); } catch (e) {}
+      }
+    } else {
+      if (useBhashiniAsr && mediaRecorderRef.current?.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      } else if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
     }
 
     return () => {
       if (recognition) try { recognition.stop(); } catch (e) {}
+      if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
+      stopMediaStream();
     };
   }, [isListening, language, chiefComplaintSubmitted, subStep]);
 
