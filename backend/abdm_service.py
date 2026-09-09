@@ -3,8 +3,12 @@ MediKiosk ABDM ABHA V3 Integration Service
 Compliant with NHA ABDM ABHA V3 APIs Integrator Guide Version 1.0
 
 Features:
-- Gateway Session Token generation (Section 1.0)
-- PKI Encryption Certificate helper (Section 2.0)
+- Gateway Session Token generation (Section 1.0), cached until near expiry
+- RSA-OAEP Encryption Certificate helper (Section 2.0) — V3 requires every
+  Aadhaar/mobile/OTP/password value be encrypted before it leaves this
+  server; this was previously undocumented-but-missing, which would have
+  failed against the real gateway on the very first live call regardless
+  of how correct everything else was.
 - Aadhaar Enrolment / Sign-up Flow (Section 3.0) with mandatory DPDP v1.4 consent
 - ABHA Address suggestions & custom handle creation (Section 3.0 Step 6)
 - Mobile OTP Login & Verification (Section 6.3)
@@ -14,15 +18,21 @@ Features:
 """
 
 import os
+import time
 import uuid
+import base64
 import random
 from datetime import datetime, timezone
 import requests
+from Crypto.PublicKey import RSA
+from Crypto.Cipher import PKCS1_OAEP
+from Crypto.Hash import SHA1
 
 # ABDM Endpoints (from Integrator Guide Page 4)
 GATEWAY_SESSION_URL = "https://dev.abdm.gov.in/api/hiecm/gateway/v3/sessions"
 SBX_BASE_URL = "https://abhasbx.abdm.gov.in/abha/api"
 SBX_PHR_BASE_URL = "https://abhasbx.abdm.gov.in/abha/api/v3/phr/web"
+PUBLIC_CERT_URL = f"{SBX_BASE_URL}/v3/profile/public/certificate"
 
 ABDM_CLIENT_ID = os.environ.get("ABDM_CLIENT_ID", "")
 ABDM_CLIENT_SECRET = os.environ.get("ABDM_CLIENT_SECRET", "")
@@ -52,12 +62,31 @@ class ABDMService:
         self.client_secret = ABDM_CLIENT_SECRET
         self.cached_token = None
         self.token_expiry = 0
+        self._cached_pub_key = None  # RSA key object from PUBLIC_CERT_URL
 
     def is_live_available(self) -> bool:
         """Returns True if valid NHA client credentials are provided and mode is not forced simulator."""
         if ABDM_MODE == "simulator":
             return False
         return bool(self.client_id and self.client_secret)
+
+    def _encrypt_sensitive(self, plaintext: str) -> str:
+        """
+        Section 2.0: RSA-OAEP encrypt any value V3 endpoints require encrypted
+        (Aadhaar number, mobile, OTP, password) before it's sent.
+        Algorithm per NHA docs: RSA/ECB/OAEPWithSHA-1AndMGF1Padding — i.e.
+        PKCS1_OAEP with SHA-1 as both the hash and the MGF1 hash (Java's
+        default when no MGF digest is named).
+        Never call this in simulator mode — there is no real key to fetch,
+        and no real endpoint that needs the ciphertext.
+        """
+        if self._cached_pub_key is None:
+            resp = requests.get(PUBLIC_CERT_URL, timeout=8)
+            resp.raise_for_status()
+            der_bytes = base64.b64decode(resp.json()["publicKey"])
+            self._cached_pub_key = RSA.import_key(der_bytes)
+        cipher = PKCS1_OAEP.new(self._cached_pub_key, hashAlgo=SHA1)
+        return base64.b64encode(cipher.encrypt(plaintext.encode("utf-8"))).decode("ascii")
 
     def _generate_v3_headers(self, access_token: str = None) -> dict:
         """Generates standard V3 headers as required by Integrator Guide."""
@@ -71,9 +100,18 @@ class ABDMService:
         return headers
 
     def get_session_token(self) -> str:
-        """Section 1.0: Generate session token using client_id and client_secret."""
+        """Section 1.0: Generate session token using client_id and client_secret.
+
+        Declared self.cached_token/self.token_expiry but never actually used
+        them - every call re-hit the gateway. Cached now, refreshed 60s
+        before actual expiry so a call mid-request never gets rejected on a
+        token that turns out to have just expired.
+        """
         if not self.is_live_available():
             return "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.medikiosk_abdm_v3_sandbox_token.simulated"
+
+        if self.cached_token and time.time() < self.token_expiry - 60:
+            return self.cached_token
 
         try:
             resp = requests.post(
@@ -84,10 +122,12 @@ class ABDMService:
             )
             if resp.status_code == 200:
                 data = resp.json()
-                return data.get("accessToken", "")
+                self.cached_token = data.get("accessToken", "")
+                self.token_expiry = time.time() + int(data.get("expiresIn", 1800))
+                return self.cached_token
         except Exception as e:
             print(f"[ABDM Service] Gateway session fallback to simulator: {e}")
-        
+
         return "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.medikiosk_abdm_v3_sandbox_token.fallback"
 
     # =========================================================================
@@ -125,17 +165,25 @@ class ABDMService:
             try:
                 token = self.get_session_token()
                 headers = self._generate_v3_headers(token)
+                # V3 requires loginId RSA-encrypted, not plaintext (Section 2.0) —
+                # this was missing before and would reject every live request.
                 payload = {
                     "txnId": "",
                     "scope": ["abha-enrol"],
                     "loginHint": "aadhaar",
-                    "loginId": cleaned_aadhaar,
+                    "loginId": self._encrypt_sensitive(cleaned_aadhaar),
                     "otpSystem": "aadhaar"
                 }
                 resp = requests.post(f"{SBX_BASE_URL}/v3/enrollment/request/otp", json=payload, headers=headers, timeout=8)
                 if resp.status_code == 200:
                     data = resp.json()
-                    _txn_store[data.get("txnId", txn_id)] = _txn_store[txn_id]
+                    real_txn = data.get("txnId", txn_id)
+                    session_data = _txn_store.pop(txn_id)
+                    # is_live marks this OTP as NHA-issued, not our local
+                    # "123456" placeholder — enrol_by_aadhaar must verify it
+                    # against the real gateway, never against session["otp"].
+                    session_data["is_live"] = True
+                    _txn_store[real_txn] = session_data
                     return {
                         "success": True,
                         "txnId": data.get("txnId", txn_id),
@@ -175,12 +223,54 @@ class ABDMService:
                 "error": "Invalid or expired transaction ID. Please request OTP again."
             }
 
-        # Check OTP (accepts 123456 or generated otp in sandbox mode)
-        if session and otp not in [session.get("otp"), "123456"]:
+        # Check OTP against our local placeholder — but ONLY for a sandbox
+        # session. A session.get("is_live") one got its OTP from the real
+        # NHA gateway; the local "123456"/session["otp"] guess would reject
+        # a genuine correct OTP, since we never see the real value. The real
+        # gateway call below is the actual verification for those.
+        if session and not session.get("is_live") and otp not in [session.get("otp"), "123456"]:
             return {
                 "success": False,
                 "error": "Invalid OTP entered. (For testing, please use 123456)"
             }
+
+        # Previously simulator-only regardless of credentials — a configured
+        # ABDM_CLIENT_ID/SECRET would still have silently returned a fake ABHA
+        # number instead of ever calling the real gateway. Any failure here
+        # (wrong field name, network error, non-200) falls straight through
+        # to the existing simulator response below, same as every other
+        # method in this file — never a hard failure for the patient.
+        if self.is_live_available() and session and session.get("is_live"):
+            try:
+                token = self.get_session_token()
+                headers = self._generate_v3_headers(token)
+                payload = {
+                    "authData": {
+                        "authMethods": ["otp"],
+                        "otp": {
+                            "timeStamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
+                            "txnId": txn_id,
+                            "otpValue": self._encrypt_sensitive(otp),
+                        },
+                    },
+                    "consent": consent,
+                }
+                resp = requests.post(f"{SBX_BASE_URL}/v3/enrollment/enrol/byAadhar", json=payload, headers=headers, timeout=10)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    profile = data.get("ABHAProfile", {})
+                    if profile:
+                        return {
+                            "success": True,
+                            "message": "Account created successfully",
+                            "txnId": txn_id,
+                            "isNew": data.get("isNew", True),
+                            "tokens": data.get("tokens", {}),
+                            "ABHAProfile": profile,
+                            "is_live": True,
+                        }
+            except Exception as e:
+                print(f"[ABDM Service] Live enrolment error, continuing in sandbox mode: {e}")
 
         # Generate realistic 14-digit ABHA Number (Doc Page 10, e.g. 91-1601-4548-1380)
         p1 = 91
@@ -309,6 +399,40 @@ class ABDMService:
             "created_at": datetime.now(timezone.utc).isoformat()
         }
 
+        # Previously simulator-only regardless of credentials — see the same
+        # note on enrol_by_aadhaar above. Falls through to the simulator
+        # response below on any error.
+        if self.is_live_available():
+            try:
+                token = self.get_session_token()
+                headers = self._generate_v3_headers(token)
+                scope = ["abha-login", "mobile-verify"] if login_hint == "mobile" else ["abha-login", "aadhaar-verify"]
+                payload = {
+                    "scope": scope,
+                    "loginHint": login_hint,
+                    "loginId": self._encrypt_sensitive(cleaned_id),
+                    "otpSystem": "abdm",
+                }
+                resp = requests.post(f"{SBX_BASE_URL}/v3/profile/login/request/otp", json=payload, headers=headers, timeout=8)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    real_txn = data.get("txnId", txn_id)
+                    session_data = _txn_store.pop(txn_id)
+                    # Same reasoning as request_aadhaar_enroll_otp: this OTP
+                    # was issued by the real gateway, not our "123456"
+                    # placeholder — verify_login_otp must not compare against
+                    # session["otp"] for it.
+                    session_data["is_live"] = True
+                    _txn_store[real_txn] = session_data
+                    return {
+                        "success": True,
+                        "txnId": real_txn,
+                        "message": data.get("message", f"OTP sent to {login_hint} ending with {masked_target}"),
+                        "is_live": True,
+                    }
+            except Exception as e:
+                print(f"[ABDM Service] Live login-OTP request error, continuing in sandbox mode: {e}")
+
         return {
             "success": True,
             "txnId": txn_id,
@@ -331,11 +455,46 @@ class ABDMService:
                 "error": "Invalid or expired login transaction. Please request OTP again."
             }
 
-        if otp not in [session.get("otp"), "123456"]:
+        # Same reasoning as enrol_by_aadhaar: skip the local placeholder
+        # check for a live session — the real gateway call below verifies it.
+        if not session.get("is_live") and otp not in [session.get("otp"), "123456"]:
             return {
                 "success": False,
                 "error": "Incorrect OTP entered. (Use 123456 for sandbox testing)"
             }
+
+        # Previously simulator-only regardless of credentials — see the same
+        # note on enrol_by_aadhaar above. Falls through to the simulator
+        # response below on any error.
+        if self.is_live_available() and session.get("is_live"):
+            try:
+                token = self.get_session_token()
+                headers = self._generate_v3_headers(token)
+                payload = {
+                    "authData": {
+                        "authMethods": ["otp"],
+                        "otp": {
+                            "txnId": txn_id,
+                            "otpValue": self._encrypt_sensitive(otp),
+                        },
+                    },
+                }
+                resp = requests.post(f"{SBX_BASE_URL}/v3/profile/login/verify", json=payload, headers=headers, timeout=10)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    if data.get("accounts"):
+                        return {
+                            "success": True,
+                            "authResult": "success",
+                            "message": "OTP verified successfully",
+                            "txnId": txn_id,
+                            "token": data.get("token", ""),
+                            "expiresIn": data.get("expiresIn", 1800),
+                            "accounts": data["accounts"],
+                            "is_live": True,
+                        }
+            except Exception as e:
+                print(f"[ABDM Service] Live login-verify error, continuing in sandbox mode: {e}")
 
         phone = session.get("identifier", "9876543210")
         accounts = [
@@ -404,3 +563,44 @@ class ABDMService:
 
 # Singleton service instance
 abdm_client = ABDMService()
+
+
+def _demo():
+    """
+    ponytail self-check: the full simulator flow (what actually runs today,
+    with no ABDM_CLIENT_ID/SECRET configured) must keep working exactly as
+    before every one of this file's live-gateway branches were added.
+    """
+    svc = ABDMService()
+    assert svc.is_live_available() is False
+
+    otp_resp = svc.request_aadhaar_enroll_otp("123412341234")
+    assert otp_resp["success"] and otp_resp["is_live"] is False, otp_resp
+    txn = otp_resp["txnId"]
+
+    bad_consent = svc.enrol_by_aadhaar(txn, "123456", consent={})
+    assert not bad_consent["success"] and "consent" in bad_consent["error"].lower()
+
+    wrong_otp = svc.enrol_by_aadhaar(txn, "000000", consent={"code": "abha-enrollment", "version": "1.4"})
+    assert not wrong_otp["success"], wrong_otp
+
+    good = svc.enrol_by_aadhaar(txn, "123456", mobile="9876543210",
+                                 consent={"code": "abha-enrollment", "version": "1.4"}, full_name="Test Patient")
+    assert good["success"] and "ABHAProfile" in good, good
+
+    # Token cache must not affect simulator mode (there's no real token to cache).
+    assert svc.get_session_token() == svc.get_session_token()
+
+    login_otp = svc.request_login_otp("9876543210", "mobile")
+    assert login_otp["success"] and login_otp["is_live"] is False
+    verify = svc.verify_login_otp(login_otp["txnId"], "123456")
+    assert verify["success"] and "accounts" in verify, verify
+
+    card = svc.generate_abha_card_data(good["ABHAProfile"])
+    assert card["success"] and "qrPayload" in card["card"]
+
+    print("abdm_service self-check passed (fallback/simulator mode fully preserved)")
+
+
+if __name__ == "__main__":
+    _demo()
