@@ -20,7 +20,7 @@
 - **Reactive Subscription Architecture**: Event-emitter pattern (`hardwareAdapter.js`) for pushing live vitals telemetry (`temperature_c`, `heart_rate_bpm`, `spo2_percent`) directly to UI components.
 
 ### 3. Multimodal Voice & Vision AI
-- **Multilingual Speech AI**: **Bhashini Speech AI** proxy & native **Web Speech API** (`window.SpeechRecognition` & `window.speechSynthesis`) for hands-free intake in Hindi and English.
+- **Multilingual Speech AI**: **Bhashini ULCA Pipeline** dual-mode service (`backend/bhashini_service.py`) — real ASR/MT/TTS calls once `BHASHINI_USER_ID`/`BHASHINI_ULCA_API_KEY` are set, native **Web Speech API** (`window.SpeechRecognition` & `window.speechSynthesis`) fallback otherwise — for hands-free intake in all 6 kiosk languages (English, Hindi, Tamil, Telugu, Marathi, Bengali).
 - **Real-Time Camera Scanner**: **HTML5 Camera Viewfinder** (`getUserMedia` + `<canvas>`) for live paper prescription & lab report snapshotting.
 - **Clinical Extraction Transformer (`ocrEngine.js`)**: NLP & Regular Expression transformation engine extracting Diagnoses, Rx Medications (Dosage, Frequency), Pathology Lab Ranges (`HIGH`, `CRITICAL`), and Drug Safety Warning guardrails.
 
