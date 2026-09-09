@@ -301,3 +301,111 @@ def generate_question(
 
     LOGGER.warning("[AI_FALLBACK] track=%s module=%s error=%s", track, module, last_error)
     raise RuntimeError("Ollama question generation failed; use decision-tree fallback") from last_error
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Module C: Structured History Summary Generator
+#
+# Everything the doctor previously saw as "AI Extracted" was a fixed
+# threshold engine (if SpO2 < 90: alert) — real, useful red-flag logic, but
+# not an AI summarizing anything, despite the label. This is the actual
+# spec-named piece: an LLM drafts the standard-format narrative (Chief
+# Complaint -> HPI -> Past History -> Medications -> ROS) from the
+# structured intake data. It is explicitly NOT a diagnosis and is always
+# generated into an editable field the physician can amend or discard
+# before sign-off — never auto-saved, same as every other AI output here.
+# ─────────────────────────────────────────────────────────────────────────
+
+SUMMARY_SYSTEM_PROMPT = (
+    "You are drafting a structured clinical intake summary for a physician to review. "
+    "Use ONLY the facts given below — never invent a symptom, value, medication, or history "
+    "item that was not provided. If a section has no data, write 'Not reported' for it; do "
+    "not guess or infer. Do not diagnose, do not suggest a treatment, do not prescribe, and "
+    "do not generate NAMASTE or ICD-11 codes — this is history-taking output only, for the "
+    "physician's own clinical judgement. Write in plain, concise clinical English, formatted "
+    "with these exact section headings, skipping headings the track doesn't apply to: "
+    "Chief Complaint / History of Present Illness / Past Medical & Surgical History / "
+    "Medications & Allergies / Review of Systems / Prior Investigations. "
+    "Return plain text only, no markdown, no JSON, no preamble."
+)
+
+
+def _format_intake_data(payload: dict) -> str:
+    patient = payload.get("patient", {})
+    lines = [
+        f"Patient: {patient.get('full_name', 'Unknown')}, {patient.get('age', '?')} yrs, {patient.get('gender', '?')}",
+        f"Track: {payload.get('care_mode', 'allopathy')}",
+        f"Chief complaint (patient's own words): {payload.get('chief_complaint', 'Not reported')}",
+    ]
+
+    answers = payload.get("answers") or {}
+    if answers:
+        lines.append("Structured SOCRATES / Dashavidha answers:")
+        for key, value in answers.items():
+            if value not in (None, "", [], 0):
+                lines.append(f"  - {key}: {value}")
+
+    ai_answers = payload.get("ai_answers") or {}
+    if ai_answers:
+        lines.append("AI follow-up interview answers:")
+        for key, value in ai_answers.items():
+            lines.append(f"  - {key}: {value}")
+
+    vitals = payload.get("vitals") or {}
+    if vitals:
+        lines.append(
+            f"Vitals: Temp {vitals.get('temperature_c', '?')}°C, "
+            f"SpO2 {vitals.get('spo2_percent', '?')}%, "
+            f"HR {vitals.get('heart_rate_bpm', '?')} bpm"
+        )
+
+    scanned_doc = payload.get("scanned_doc") or {}
+    meds = scanned_doc.get("medications") or []
+    if meds:
+        lines.append("Medications extracted from scanned prescription:")
+        for m in meds:
+            lines.append(f"  - {m.get('name', '?')} {m.get('dosage', '')} {m.get('frequency', '')} ({m.get('status', 'ACTIVE')})")
+
+    diagnoses = scanned_doc.get("pastMedicalHistory") or scanned_doc.get("diagnoses") or []
+    if diagnoses:
+        lines.append(f"Past medical history from documents: {', '.join(diagnoses)}")
+
+    investigations = scanned_doc.get("investigations") or []
+    if investigations:
+        lines.append("Investigations from documents:")
+        for inv in investigations:
+            lines.append(f"  - {inv.get('name', '?')}: {inv.get('value', '?')} ({inv.get('severity', 'NORMAL')})")
+
+    red_flags = (payload.get("triage") or {}).get("redFlags") or []
+    if red_flags:
+        lines.append(f"Red flags detected: {', '.join(red_flags)}")
+
+    return "\n".join(lines)
+
+
+def generate_case_summary(payload: dict, http_client: Any = requests) -> str:
+    """Generate the Module C structured summary. Raises on failure — the
+    caller falls back to the existing rules-based highlights, same pattern
+    as the question harness falling back to the decision tree."""
+    intake_text = _format_intake_data(payload)
+    messages = [
+        {"role": "system", "content": SUMMARY_SYSTEM_PROMPT + " " + SYSTEM_INJECTION_DEFENSE},
+        {"role": "user", "content": intake_text},
+    ]
+    response = http_client.post(
+        OLLAMA_URL,
+        json={
+            "model": OLLAMA_MODEL,
+            "messages": messages,
+            "stream": False,
+            "think": False,
+            "keep_alive": OLLAMA_KEEP_ALIVE,
+        },
+        timeout=OLLAMA_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    raw_content = response.json().get("message", {}).get("content", "")
+    summary = _strip_thinking(raw_content).strip()
+    if not summary:
+        raise ValueError("Ollama returned an empty summary")
+    return summary

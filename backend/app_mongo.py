@@ -566,6 +566,23 @@ def generate_next_ai_question():
             "error": "Local AI question generation unavailable",
         }), 503
 
+@app.route('/api/ai/summarize-encounter', methods=['POST'])
+def summarize_encounter():
+    """Module C: draft the structured physician-facing summary via Ollama.
+    On-demand only (doctor clicks a button) — never blocks loading the
+    queue, and always lands in an editable field, never auto-saved."""
+    data = request.get_json(silent=True) or {}
+    try:
+        from ollama_question_harness import generate_case_summary
+        summary = generate_case_summary(data)
+        return jsonify({"success": True, "summary": summary}), 200
+    except Exception as err:
+        app.logger.warning("[AI_SUMMARY_FALLBACK] %s", err)
+        return jsonify({
+            "success": False,
+            "error": "Local AI summary generation unavailable",
+        }), 503
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     print(f"MediKiosk MongoDB API Server running on http://0.0.0.0:{port}")

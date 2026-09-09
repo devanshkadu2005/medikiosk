@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Stethoscope, AlertTriangle, CheckCircle2, User, Heart, 
-  Activity, Clock, ChevronRight, FileText, Download, ShieldCheck, Search, 
-  Sparkles, Pill, AlertCircle, ShieldAlert, FileSearch, ArrowRight, Printer, Filter, UserX, Power, GitCompare, Eye
+import {
+  Stethoscope, AlertTriangle, CheckCircle2, User, Heart,
+  Activity, Clock, ChevronRight, FileText, Download, ShieldCheck, Search,
+  Sparkles, Pill, AlertCircle, ShieldAlert, FileSearch, ArrowRight, Printer, Filter, UserX, Power, GitCompare, Eye, Loader2, Wand2
 } from 'lucide-react';
 import { ocrEngine } from '../services/ocrEngine';
 
@@ -18,6 +18,8 @@ export default function DoctorDashboard({
 }) {
   const [showDocOcrText, setShowDocOcrText] = useState(false);
   const [doctorNotes, setDoctorNotes] = useState('');
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
   const [signedOffMap, setSignedOffMap] = useState({});
   const [queueFilter, setQueueFilter] = useState('all'); // 'all' | 'active' | 'signed_off'
   
@@ -183,6 +185,42 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
   ) : [];
 
   const isCurrentSignedOff = selected && (selected.status === 'COMPLETED_SIGNED_OFF' || signedOffMap[selected.id]?.isSignedOff);
+
+  // Module C: the card above (aiHighlights) is a fixed threshold engine —
+  // real red-flag logic, but not an AI summarizing anything, despite its
+  // label. This is the actual spec-named piece: an LLM drafts the
+  // standard-format narrative on demand. Prepended into doctorNotes, the
+  // same editable field sign-off already uses — never a separate
+  // read-only display, so "physician retains full control... a draft to
+  // accept, amend, or reject" is true by construction, not by convention.
+  const handleGenerateAiSummary = async () => {
+    if (!selected) return;
+    setSummaryLoading(true);
+    setSummaryError('');
+    try {
+      const res = await fetch('http://localhost:5000/api/ai/summarize-encounter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patient: selected.patient,
+          care_mode: selected.careMode,
+          chief_complaint: selected.chief_complaint,
+          answers: selected.answers,
+          ai_answers: selected.aiAnswers,
+          vitals: selected.vitals,
+          scanned_doc: selected.scannedDoc,
+          triage: selected.triage
+        })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Summary generation failed');
+      setDoctorNotes(prev => (data.summary + (prev ? `\n\n---\n${prev}` : '')));
+    } catch (err) {
+      setSummaryError('Local AI is unavailable right now — write notes manually below.');
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
@@ -649,13 +687,24 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
 
               {/* Doctor Assessment Action Form */}
               <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-3">
-                <label className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block">
-                  Physician Assessment & Rx Notes
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-[#4E6552] uppercase tracking-wider block">
+                    Physician Assessment & Rx Notes
+                  </label>
+                  <button
+                    onClick={handleGenerateAiSummary}
+                    disabled={summaryLoading}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#59C749]/10 hover:bg-[#59C749]/20 border border-[#59C749]/30 text-[#1F7A3D] text-[11px] font-bold rounded-lg transition-all disabled:opacity-60"
+                  >
+                    {summaryLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                    {summaryLoading ? 'Drafting...' : 'Draft AI Summary'}
+                  </button>
+                </div>
+                {summaryError && <p className="text-[11px] text-[#9A6B10]">{summaryError}</p>}
                 <textarea
                   value={doctorNotes}
                   onChange={(e) => setDoctorNotes(e.target.value)}
-                  placeholder="Enter physician clinical observations, final diagnosis, or Rx prescription..."
+                  placeholder="Enter physician clinical observations, final diagnosis, or Rx prescription... or click 'Draft AI Summary' to start from a structured intake draft."
                   className="w-full bg-[#FFFFFF] border border-[#F7F4E1] rounded-xl p-3 text-xs text-[#142618] focus:outline-none focus:border-[#59C749] h-20"
                 />
                 <div className="flex justify-end gap-3">
