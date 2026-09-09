@@ -167,6 +167,7 @@ export default function App() {
             triage: item.triage || {},
             fhirPayload: item.fhirPayload,
             scannedDoc: item.scannedDoc || item.scanned_doc,
+            scannedDocs: item.scannedDocs || item.scanned_docs || [],
             doctor_notes: item.doctor_notes,
             status: item.status || 'QUEUED'
           }));

@@ -765,6 +765,25 @@ def parse_medical_text(text=""):
 
     past_history = list(set(past_history))
 
+    # 4A. DOCUMENT DATE — spec Module B: "automatically dates and orders
+    # documents into a coherent medical timeline for the physician." A
+    # patient may scan more than one prior document in one visit; this is
+    # the date each individual document gets sorted by. Best-effort only:
+    # first recognizable date pattern in the text wins, preferring one
+    # near a "date"/"dated" label if present, since prescriptions and lab
+    # reports almost always print the visit/report date near the top.
+    document_date = None
+    date_patterns = [
+        r'(?:date|dated|dt)[:\s]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})',
+        r'\b(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})\b',
+        r'\b(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{2,4})\b',
+    ]
+    for dp in date_patterns:
+        dm = re.search(dp, text, re.I)
+        if dm:
+            document_date = dm.group(1).strip()
+            break
+
     # 4B. PAST SURGICAL / PROCEDURE HISTORY — spec Module B names this as its
     # own extraction target ("procedure/surgery history"), distinct from
     # medical diagnoses above. Same pattern-and-split approach, separate list
@@ -855,6 +874,7 @@ def parse_medical_text(text=""):
         "rawText": text,
         "summary": summary,
         "confidenceScore": score,
+        "documentDate": document_date,
         "vitalsFromDoc": vitals_from_doc,
         "clinicalNotes": clinical_notes,
         "pastMedicalHistory": past_history,

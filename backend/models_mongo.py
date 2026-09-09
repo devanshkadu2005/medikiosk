@@ -17,7 +17,7 @@ def create_patient_document(abha_id, full_name, age, gender, phone, language="en
         "created_at": datetime.now(timezone.utc).isoformat()
     }
 
-def create_encounter_document(patient_id, abha_id, care_mode, symptom_category, answers, vitals, triage, scanned_doc, fhir_payload, patient_info=None, chief_complaint=None):
+def create_encounter_document(patient_id, abha_id, care_mode, symptom_category, answers, vitals, triage, scanned_doc, fhir_payload, patient_info=None, chief_complaint=None, scanned_docs=None):
     """MongoDB Document Schema for Encounters Collection.
 
     patient_info: the full {full_name, age, gender, phone} the frontend sends —
@@ -54,6 +54,7 @@ def create_encounter_document(patient_id, abha_id, care_mode, symptom_category, 
             "red_flags": triage.get("redFlags", [])
         },
         "scanned_doc": scanned_doc, # AI OCR extracted medications & lab flags
+        "scanned_docs": scanned_docs or [], # Module B: full chronologically-sorted document list (may be empty/single-item; scanned_doc above is unchanged and still the one every existing reader uses)
         "fhir_payload": fhir_payload, # ABDM HL7 FHIR R4 Bundle JSON
         "status": "PRIORITY_ALERT" if triage.get("isRedFlag") else "QUEUED",
         "doctor_notes": "",

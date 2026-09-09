@@ -409,7 +409,8 @@ def mongo_encounters():
             scanned_doc,
             fhir_payload,
             patient_info=patient_info,
-            chief_complaint=data.get("chief_complaint", "")
+            chief_complaint=data.get("chief_complaint", ""),
+            scanned_docs=data.get("scannedDocs", [])
         )
 
         if IS_MONGO_ONLINE:

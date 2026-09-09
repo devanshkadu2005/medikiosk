@@ -194,6 +194,14 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
   // Document OCR State
   const [scannedDoc, setScannedDoc] = useState(SAMPLE_OCR_TEMPLATES[0].extracted);
+  // Module B: "automatically dates and orders documents into a coherent
+  // medical timeline for the physician" — a patient can bring more than one
+  // prior document (an old prescription AND a lab report, say). scannedDoc
+  // stays exactly as it was — the single "current" document every existing
+  // consumer (AI summary, PHR record, doctor's medication/history display)
+  // already reads — this only ADDS a running list alongside it, purely for
+  // the doctor's timeline view, so nothing that already works can regress.
+  const [scannedDocs, setScannedDocs] = useState([]);
 
   // Evaluate Decision Tree & Triage Realtime — only meaningful after the patient
   // has submitted a chief complaint; before that we return a safe neutral object.
@@ -454,6 +462,27 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     }
   };
 
+  // Best-effort parse of ocr_parser.py's documentDate guess (DD/MM/YYYY,
+  // DD-MM-YYYY, or "15 Aug 2024" style) into a sortable timestamp. Falls
+  // back to when the document was actually scanned if the date couldn't be
+  // read or wasn't found — an unsorted timeline is still coherent scan-order,
+  // never crashes on a date the parser guessed wrong.
+  const parseDocDate = (doc) => {
+    const raw = doc.documentDate;
+    if (raw) {
+      const slashMatch = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+      if (slashMatch) {
+        let [, d, m, y] = slashMatch;
+        if (y.length === 2) y = `20${y}`;
+        const parsed = new Date(`${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
+        if (!isNaN(parsed)) return parsed.getTime();
+      }
+      const parsed = new Date(raw);
+      if (!isNaN(parsed)) return parsed.getTime();
+    }
+    return new Date(doc.scannedAt || 0).getTime();
+  };
+
   const handleSubmitIntake = async () => {
     const fhirPayload = clinicalEngine.generateFHIRPayload(
       patient,
@@ -479,6 +508,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       vitals: currentVitals,
       triage,
       scannedDoc,
+      scannedDocs: [...scannedDocs].sort((a, b) => parseDocDate(a) - parseDocDate(b)),
       fhirPayload,
       status: triage.isRedFlag ? 'PRIORITY_ALERT' : 'QUEUED'
     };
@@ -1351,7 +1381,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
         <div className="space-y-6">
           <VisualDocumentScanner
             scannedDoc={scannedDoc}
-            onDocScan={(data) => setScannedDoc(data)}
+            onDocScan={(data) => {
+              setScannedDoc(data);
+              setScannedDocs(prev => [...prev, { ...data, scannedAt: new Date().toISOString() }]);
+            }}
           />
 
           <div className="flex justify-between items-center pt-2">

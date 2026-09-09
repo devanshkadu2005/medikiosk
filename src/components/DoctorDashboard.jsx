@@ -615,6 +615,39 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
                 </div>
               )}
 
+              {/* DOCUMENT TIMELINE — Module B: "automatically dates and
+                  orders documents into a coherent medical timeline". Only
+                  shown once there's genuinely more than one document to
+                  order — a single scan (the overwhelming common case) has
+                  no timeline to show and stays exactly as it already
+                  rendered above, no added clutter. */}
+              {(selected.scannedDocs?.length || 0) > 1 && (
+                <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-2.5">
+                  <span className="font-mono text-[#245229] font-bold text-xs block">
+                    Document Timeline ({selected.scannedDocs.length} documents, oldest first)
+                  </span>
+                  <div className="space-y-2">
+                    {selected.scannedDocs.map((doc, idx) => (
+                      <div key={idx} className="flex items-start gap-3 p-2.5 rounded-lg bg-[#FFFFFF] border border-[#F7F4E1] text-xs">
+                        <span className="shrink-0 w-6 h-6 rounded-full bg-[#59C749]/15 text-[#1F7A3D] font-bold flex items-center justify-center text-[10px]">
+                          {idx + 1}
+                        </span>
+                        <div className="flex-1">
+                          <span className="font-mono text-[#245229] font-bold block">
+                            {doc.documentDate || 'Date not found on document'}
+                          </span>
+                          <span className="text-[#4E6552]">
+                            {(doc.medications || []).length > 0
+                              ? `${doc.medications.length} medication(s): ${doc.medications.map(m => m.name).join(', ')}`
+                              : doc.summary || 'No medications extracted'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* AI EXTRACTED EXECUTIVE HIGHLIGHTS CARD */}
               <div className="p-5 rounded-2xl bg-gradient-to-br from-[#FFFDF1] via-[#FFFFFF] to-[#FFFDF1] border border-[#59C749]/30 shadow-xl space-y-3">
                 <div className="flex items-center justify-between border-b border-[#F7F4E1]/80 pb-2.5">
