@@ -287,6 +287,45 @@ def abdm_enroll_request_otp():
     result = abdm_client.request_aadhaar_enroll_otp(aadhaar_number)
     return jsonify(result), 200 if result.get("success") else 400
 
+
+def _persist_abdm_patient(profile, full_name, age, mobile, consent, kyc_verified):
+    """Shared by both enrollment routes below (Aadhaar and mobile-only) —
+    same dedupe-by-abha_id / Mongo-or-fallback persistence either way."""
+    doc = create_patient_document(
+        profile.get("ABHANumber"),
+        profile.get("name", full_name or "New Patient"),
+        age,
+        profile.get("gender", "M"),
+        profile.get("mobile", mobile),
+        "en",
+    )
+    doc.update({
+        "abha_number": profile.get("ABHANumber"),
+        "phr_address": (profile.get("phrAddress") or [None])[0],
+        "profile_photo": profile.get("photo"),
+        "kyc_verified": kyc_verified,
+        "address_details": {
+            "address": profile.get("address"),
+            "stateName": profile.get("stateName"),
+            "districtName": profile.get("districtName"),
+            "pinCode": profile.get("pinCode"),
+        },
+        "consent_record": consent,
+    })
+    if IS_MONGO_ONLINE:
+        existing = db.patients.find_one({"abha_id": doc["abha_id"]})
+        if not existing:
+            res = db.patients.insert_one(doc)
+            doc["_id"] = str(res.inserted_id)
+        else:
+            doc["_id"] = str(existing["_id"])
+    else:
+        existing = next((p for p in fallback_db["patients"] if p.get("abha_id") == doc["abha_id"]), None)
+        if not existing:
+            doc["_id"] = f"mongo-pat-{len(fallback_db['patients']) + 1}"
+            fallback_db["patients"].append(doc)
+
+
 @app.route('/api/abdm/enroll/verify-otp', methods=['POST'])
 def abdm_enroll_verify_otp():
     """Section 3.0 Step 3: Enrol ABHA via Aadhaar OTP with mandatory v1.4 consent."""
@@ -303,39 +342,45 @@ def abdm_enroll_verify_otp():
 
     if result.get("success"):
         profile = result.get("ABHAProfile", {})
-        doc = create_patient_document(
-            profile.get("ABHANumber"),
-            profile.get("name", full_name or "New Patient"),
-            30,  # ABHA profile doesn't return age; unknown until the patient states it
-            profile.get("gender", "M"),
-            profile.get("mobile", mobile),
-            "en",
-        )
-        doc.update({
-            "abha_number": profile.get("ABHANumber"),
-            "phr_address": (profile.get("phrAddress") or [None])[0],
-            "profile_photo": profile.get("photo"),
-            "kyc_verified": True,
-            "address_details": {
-                "address": profile.get("address"),
-                "stateName": profile.get("stateName"),
-                "districtName": profile.get("districtName"),
-                "pinCode": profile.get("pinCode"),
-            },
-            "consent_record": consent,
-        })
-        if IS_MONGO_ONLINE:
-            existing = db.patients.find_one({"abha_id": doc["abha_id"]})
-            if not existing:
-                res = db.patients.insert_one(doc)
-                doc["_id"] = str(res.inserted_id)
-            else:
-                doc["_id"] = str(existing["_id"])
-        else:
-            existing = next((p for p in fallback_db["patients"] if p.get("abha_id") == doc["abha_id"]), None)
-            if not existing:
-                doc["_id"] = f"mongo-pat-{len(fallback_db['patients']) + 1}"
-                fallback_db["patients"].append(doc)
+        # ABHA profile doesn't return age; unknown until the patient states it.
+        _persist_abdm_patient(profile, full_name, 30, mobile, consent, kyc_verified=True)
+        return jsonify(result), 200
+    return jsonify(result), 400
+
+@app.route('/api/abdm/enroll/mobile', methods=['POST'])
+def abdm_enroll_mobile():
+    """
+    ABHA creation via mobile number + self-declared demographics — no
+    Aadhaar, no eKYC. The default new-patient path: collecting a full
+    Aadhaar number on a public kiosk is a real privacy cost the Aadhaar
+    flow above pays for a stronger identity guarantee this doesn't need
+    for most first-time OPD visits. Uses the same OTP txn issued by
+    /api/abdm/login/request-otp (identical mobile-OTP mechanics), so the
+    frontend only ever calls one OTP-request endpoint regardless of which
+    enrollment method follows it.
+    """
+    data = request.get_json(silent=True) or {}
+    txn_id = data.get("txnId", "")
+    otp = data.get("otp", "")
+    full_name = data.get("full_name", "")
+    year_of_birth = data.get("year_of_birth", "")
+    gender = data.get("gender", "M")
+    consent = data.get("consent", {})
+
+    current_year = datetime.now(timezone.utc).year
+    try:
+        age = current_year - int(year_of_birth)
+    except (TypeError, ValueError):
+        age = 30
+
+    result = abdm_client.enrol_by_mobile(
+        txn_id=txn_id, otp=otp, full_name=full_name, year_of_birth=year_of_birth,
+        gender=gender, consent=consent
+    )
+
+    if result.get("success"):
+        profile = result.get("ABHAProfile", {})
+        _persist_abdm_patient(profile, full_name, age, profile.get("mobile", ""), consent, kyc_verified=False)
         return jsonify(result), 200
     return jsonify(result), 400
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Lock, CheckCircle2, AlertCircle, X, Globe, FileText } from 'lucide-react';
 
-export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNumber }) {
+export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNumber, method = 'aadhaar' }) {
   const [lang, setLang] = useState('en'); // 'en' | 'hi'
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [agreedShare, setAgreedShare] = useState(false);
@@ -9,23 +9,34 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
   if (!isOpen) return null;
 
   const canProceed = agreedTerms && agreedShare;
+  const isMobile = method === 'mobile';
 
+  // Same DPDP/ABDM consent scope either way — only the mechanism named in
+  // point 1 / term 1 / the accept button actually differs: mobile-only
+  // creation never touches Aadhaar/UIDAI at all, so wording that promises
+  // an Aadhaar authentication step would be a false statement of consent.
   const content = {
     en: {
       title: "ABDM Citizen Consent & Authorization",
       subtitle: "Ayushman Bharat Digital Mission (ABDM)",
       regulation: "Compliant with DPDP Act 2023 & ABDM Consent Version 1.4",
       scope: "Consent Scope: abha-enrollment (v1.4)",
-      point1_title: "Voluntary Aadhaar Authentication",
-      point1_desc: "I hereby voluntarily give my explicit consent to use my Aadhaar Number / Virtual ID to authenticate with UIDAI and ABDM for the purpose of creating or retrieving my 14-digit ABHA ID.",
+      point1_title: isMobile ? "Voluntary Mobile OTP Authentication" : "Voluntary Aadhaar Authentication",
+      point1_desc: isMobile
+        ? "I hereby voluntarily give my explicit consent to use my mobile number to authenticate with ABDM, via OTP, for the purpose of creating my 14-digit ABHA ID using the details I provide myself."
+        : "I hereby voluntarily give my explicit consent to use my Aadhaar Number / Virtual ID to authenticate with UIDAI and ABDM for the purpose of creating or retrieving my 14-digit ABHA ID.",
       point2_title: "Creation of Digital Health Account",
-      point2_desc: "I understand that my demographic details (Name, Gender, Date of Birth, Address, and Photo) will be fetched securely from UIDAI and linked to my Ayushman Bharat Health Account (ABHA).",
+      point2_desc: isMobile
+        ? "I understand that the demographic details I provide (Name, Gender, Year of Birth) will be used to create my Ayushman Bharat Health Account (ABHA) as a self-declared, mobile-verified record."
+        : "I understand that my demographic details (Name, Gender, Date of Birth, Address, and Photo) will be fetched securely from UIDAI and linked to my Ayushman Bharat Health Account (ABHA).",
       point3_title: "Clinical OPD Intake at AIIA MediKiosk",
       point3_desc: "I authorize the MediKiosk platform to link my generated ABHA ID with my current OPD clinical encounter and generate an HL7 FHIR electronic health record bundle.",
-      term1: "I confirm that the Aadhaar details provided belong to me and I consent to OTP verification on my registered mobile number.",
+      term1: isMobile
+        ? "I confirm that the mobile number provided belongs to me and I consent to OTP verification on it."
+        : "I confirm that the Aadhaar details provided belong to me and I consent to OTP verification on my registered mobile number.",
       term2: "I agree to the National Health Authority (NHA) privacy policy and consent framework version 1.4.",
       declineBtn: "Decline & Cancel",
-      acceptBtn: "I Agree & Request Aadhaar OTP",
+      acceptBtn: isMobile ? "I Agree & Request Mobile OTP" : "I Agree & Request Aadhaar OTP",
       maskedAadhaar: aadhaarNumber ? `XXXX-XXXX-${aadhaarNumber.slice(-4)}` : "XXXX-XXXX-XXXX"
     },
     hi: {
@@ -33,16 +44,22 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
       subtitle: "भारत सरकार - राष्ट्रीय स्वास्थ्य प्राधिकरण (NHA)",
       regulation: "डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम 2023 एवं सहमति v1.4 अनुसार",
       scope: "सहमति कोड: abha-enrollment (v1.4)",
-      point1_title: "स्वैच्छिक आधार प्रमाणीकरण",
-      point1_desc: "मैं स्वेच्छा से 14-अंकीय आभा (ABHA) आईडी बनाने/प्राप्त करने हेतु यूआईडीएआई (UIDAI) और एबीडीएम के माध्यम से अपने आधार विवरण के प्रमाणीकरण की सहमति देता/देती हूँ।",
+      point1_title: isMobile ? "स्वैच्छिक मोबाइल OTP प्रमाणीकरण" : "स्वैच्छिक आधार प्रमाणीकरण",
+      point1_desc: isMobile
+        ? "मैं स्वेच्छा से अपने द्वारा दी गई जानकारी के आधार पर 14-अंकीय आभा (ABHA) आईडी बनाने हेतु अपने मोबाइल नंबर के OTP प्रमाणीकरण की सहमति देता/देती हूँ।"
+        : "मैं स्वेच्छा से 14-अंकीय आभा (ABHA) आईडी बनाने/प्राप्त करने हेतु यूआईडीएआई (UIDAI) और एबीडीएम के माध्यम से अपने आधार विवरण के प्रमाणीकरण की सहमति देता/देती हूँ।",
       point2_title: "डिजिटल स्वास्थ्य खाता निर्माण",
-      point2_desc: "मैं समझता/समझती हूँ कि मेरा जनसांख्यिकीय विवरण (नाम, लिंग, जन्मतिथि, पता और फोटो) यूआईडीएआई से सुरक्षित रूप से प्राप्त कर मेरे आभा खाते से जोड़ा जाएगा।",
+      point2_desc: isMobile
+        ? "मैं समझता/समझती हूँ कि मेरे द्वारा दी गई जानकारी (नाम, लिंग, जन्म वर्ष) से मेरा आभा खाता एक स्व-घोषित, मोबाइल-सत्यापित रिकॉर्ड के रूप में बनाया जाएगा।"
+        : "मैं समझता/समझती हूँ कि मेरा जनसांख्यिकीय विवरण (नाम, लिंग, जन्मतिथि, पता और फोटो) यूआईडीएआई से सुरक्षित रूप से प्राप्त कर मेरे आभा खाते से जोड़ा जाएगा।",
       point3_title: "एम्स/अखिल भारतीय आयुर्वेद संस्थान कियोस्क ओपीडी परामर्श",
       point3_desc: "मैं मेडीकियोस्क को अपनी ओपीडी पर्ची और डिजिटल एफएचआईआर (FHIR) स्वास्थ्य रिकॉर्ड के निर्माण हेतु अपनी आभा आईडी लिंक करने के लिए अधिकृत करता/करती हूँ।",
-      term1: "मैं पुष्टि करता/करती हूँ कि दिया गया आधार मेरा है और मैं पंजीकृत मोबाइल पर ओटीपी सत्यापन की अनुमति देता/देती हूँ।",
+      term1: isMobile
+        ? "मैं पुष्टि करता/करती हूँ कि दिया गया मोबाइल नंबर मेरा है और मैं इस पर OTP सत्यापन की अनुमति देता/देती हूँ।"
+        : "मैं पुष्टि करता/करती हूँ कि दिया गया आधार मेरा है और मैं पंजीकृत मोबाइल पर ओटीपी सत्यापन की अनुमति देता/देती हूँ।",
       term2: "मैं राष्ट्रीय स्वास्थ्य प्राधिकरण (NHA) की गोपनीयता नीति और सहमति फ्रेमवर्क v1.4 से सहमत हूँ।",
       declineBtn: "अस्वीकार करें",
-      acceptBtn: "सहमति दें एवं आधार OTP भेजें",
+      acceptBtn: isMobile ? "सहमति दें एवं मोबाइल OTP भेजें" : "सहमति दें एवं आधार OTP भेजें",
       maskedAadhaar: aadhaarNumber ? `XXXX-XXXX-${aadhaarNumber.slice(-4)}` : "XXXX-XXXX-XXXX"
     }
   };
@@ -107,9 +124,11 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
             <span className="flex items-center gap-2 font-mono text-[#1F7A3D]">
               <Lock className="w-3.5 h-3.5" /> {t.regulation}
             </span>
-            <span className="font-mono text-[#4E6552]">
-              Aadhaar: <strong className="text-[#1D2E20]">{t.maskedAadhaar}</strong>
-            </span>
+            {!isMobile && (
+              <span className="font-mono text-[#4E6552]">
+                Aadhaar: <strong className="text-[#1D2E20]">{t.maskedAadhaar}</strong>
+              </span>
+            )}
           </div>
 
           {/* Consent Clauses */}

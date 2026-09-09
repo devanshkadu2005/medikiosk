@@ -97,6 +97,12 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     gender: 'Male',
     aadhaar: ''
   });
+  // Mobile-only ABHA creation (self-declared demographics, no eKYC) is the
+  // default: collecting a full Aadhaar number on a public kiosk is a real
+  // privacy cost the Aadhaar path pays for a stronger identity guarantee
+  // most first-time OPD visits don't need. 'aadhaar' stays available as an
+  // explicit opt-in for a patient who wants that stronger verification.
+  const [signupMethod, setSignupMethod] = useState('mobile'); // 'mobile' | 'aadhaar'
   // Gates account creation behind AbhaConsentModal (Module D: explicit,
   // granular Aadhaar/ABHA consent) rather than creating the account directly.
   const [showSignupConsent, setShowSignupConsent] = useState(false);
@@ -272,25 +278,36 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     setShowSignupConsent(true);
   };
 
-  // Kicks off the REAL /api/abdm/enroll/* round-trip (sandbox simulator —
-  // no live NHA credentials configured) instead of faking an ABHA ID
-  // locally, which is what happened here before despite the consent modal's
-  // own button already promising "Request Aadhaar OTP". The form only
-  // collects the Aadhaar's last 4 digits (deliberately, for privacy) but
-  // the enrollment endpoint requires a full 12-digit number to run its OTP
-  // mechanism at all — synthesized here purely to drive the simulator,
-  // never shown to the patient and never a real Aadhaar number.
+  // Kicks off the REAL /api/abdm/* OTP round-trip (sandbox simulator — no
+  // live NHA credentials configured) instead of faking an ABHA ID locally.
+  // Two real, NHA-supported creation methods branch here:
+  // - 'mobile' (default): self-declared demographics, no Aadhaar collected
+  //   at all — reuses the same login/request-otp endpoint the returning-
+  //   patient login tab already calls.
+  // - 'aadhaar' (explicit opt-in): the form only collects the last 4 digits
+  //   (deliberately, for privacy) but the enrollment endpoint requires a
+  //   full 12-digit number to run its OTP mechanism at all — synthesized
+  //   here purely to drive the simulator, never shown to the patient and
+  //   never a real Aadhaar number.
   const handleSignupConsentAccept = async (consentRecord) => {
     setSignupConsentRecord(consentRecord);
     setSignupOtpError('');
-    const last4 = (signUpForm.aadhaar.slice(-4) || '9999').padStart(4, '0');
-    const syntheticAadhaar = `${Math.floor(10000000 + Math.random() * 89999999)}${last4}`;
     try {
-      const res = await fetch('http://localhost:5000/api/abdm/enroll/request-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aadhaar: syntheticAadhaar })
-      });
+      const isAadhaar = signupMethod === 'aadhaar';
+      const res = await fetch(
+        isAadhaar
+          ? 'http://localhost:5000/api/abdm/enroll/request-otp'
+          : 'http://localhost:5000/api/abdm/login/request-otp',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            isAadhaar
+              ? { aadhaar: `${Math.floor(10000000 + Math.random() * 89999999)}${(signUpForm.aadhaar.slice(-4) || '9999').padStart(4, '0')}` }
+              : { identifier: signUpForm.phone, loginHint: 'mobile' }
+          )
+        }
+      );
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'OTP request failed');
       setSignupTxnId(data.txnId);
@@ -298,7 +315,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       setShowSignupConsent(false);
       setSignupOtpStep('otp');
     } catch (err) {
-      console.warn('[ABDM] enroll/request-otp unavailable, falling back to local ABHA generation:', err);
+      console.warn('[ABDM] OTP request unavailable, falling back to local ABHA generation:', err);
       // Backend unreachable — kiosk still has to work. Falls back to the
       // same local-only path this used to always take, so a demo doesn't
       // die just because the Flask server isn't running.
@@ -331,25 +348,43 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     setStep(2);
   };
 
-  // Section 3.0 Step 3 of the ABDM Integrator Guide: verify the OTP and
-  // actually create the ABHA account via the sandbox simulator, using its
-  // real returned profile (ABHANumber, demographics, KYC-verified flag)
-  // rather than a locally-generated placeholder ID.
+  // Verify the OTP and actually create the ABHA account via the sandbox
+  // simulator, using its real returned profile (ABHANumber, demographics,
+  // KYC-verified flag) rather than a locally-generated placeholder ID.
+  // Aadhaar Section 3.0 Step 3, or the mobile self-declared method — same
+  // signupMethod branch as handleSignupConsentAccept above.
   const handleVerifySignupOtp = async () => {
     if (!signupOtpValue.trim()) return;
     setSignupOtpError('');
     try {
-      const res = await fetch('http://localhost:5000/api/abdm/enroll/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          txnId: signupTxnId,
-          otp: signupOtpValue.trim(),
-          mobile: signUpForm.phone,
-          full_name: signUpForm.full_name,
-          consent: signupConsentRecord
-        })
-      });
+      const isAadhaar = signupMethod === 'aadhaar';
+      const res = await fetch(
+        isAadhaar
+          ? 'http://localhost:5000/api/abdm/enroll/verify-otp'
+          : 'http://localhost:5000/api/abdm/enroll/mobile',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            isAadhaar
+              ? {
+                  txnId: signupTxnId,
+                  otp: signupOtpValue.trim(),
+                  mobile: signUpForm.phone,
+                  full_name: signUpForm.full_name,
+                  consent: signupConsentRecord
+                }
+              : {
+                  txnId: signupTxnId,
+                  otp: signupOtpValue.trim(),
+                  full_name: signUpForm.full_name,
+                  year_of_birth: signUpForm.age ? String(new Date().getFullYear() - parseInt(signUpForm.age, 10)) : '',
+                  gender: signUpForm.gender === 'Male' ? 'M' : signUpForm.gender === 'Female' ? 'F' : 'O',
+                  consent: signupConsentRecord
+                }
+          )
+        }
+      );
       const data = await res.json();
       if (!data.success) {
         setSignupOtpError(data.error || 'OTP verification failed.');
@@ -700,9 +735,35 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 <span>{t('kiosk.instantIdCreation')}</span>
               </div>
 
+              {/* Mobile-only creation (self-declared, no Aadhaar) is the
+                  default — collecting a full Aadhaar number on a public
+                  kiosk is a real privacy cost most first-time OPD visits
+                  don't need. Aadhaar stays one tap away for a patient who
+                  explicitly wants that stronger, eKYC-verified identity. */}
+              <div className="flex gap-2 p-1 bg-[#F7F4E1] rounded-xl text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSignupMethod('mobile')}
+                  className={`flex-1 py-2 rounded-lg font-bold transition-all ${
+                    signupMethod === 'mobile' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
+                  }`}
+                >
+                  {t('kiosk.signupMethodMobile')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignupMethod('aadhaar')}
+                  className={`flex-1 py-2 rounded-lg font-bold transition-all ${
+                    signupMethod === 'aadhaar' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
+                  }`}
+                >
+                  {t('kiosk.signupMethodAadhaar')}
+                </button>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.fullNameAadhaar')}</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.fullNameLabel')}</label>
                   <input
                     type="text"
                     required
@@ -714,7 +775,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 </div>
 
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.mobileAadhaar')}</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.mobileNumberLabel')}</label>
                   <input
                     type="tel"
                     required
@@ -750,17 +811,19 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   </select>
                 </div>
 
-                <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.aadhaarLast4')}</label>
-                  <input
-                    type="text"
-                    maxLength={4}
-                    placeholder="e.g. 4829"
-                    value={signUpForm.aadhaar}
-                    onChange={e => setSignUpForm({ ...signUpForm, aadhaar: e.target.value })}
-                    className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
-                  />
-                </div>
+                {signupMethod === 'aadhaar' && (
+                  <div>
+                    <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.aadhaarLast4')}</label>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      placeholder="e.g. 4829"
+                      value={signUpForm.aadhaar}
+                      onChange={e => setSignUpForm({ ...signUpForm, aadhaar: e.target.value })}
+                      className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
+                    />
+                  </div>
+                )}
 
               </div>
               {/* Preferred-language dropdown removed: language is now chosen
@@ -784,6 +847,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             onClose={() => setShowSignupConsent(false)}
             onAccept={handleSignupConsentAccept}
             aadhaarNumber={signUpForm.aadhaar}
+            method={signupMethod}
           />
 
           {/* Real Section 3.0 Step 3 OTP entry — the consent modal's own

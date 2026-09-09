@@ -292,7 +292,9 @@ class ABDMService:
             "firstName": first_name,
             "middleName": middle_name,
             "lastName": last_name,
-            "name": f"{first_name} {last_name}".strip(),
+            # full_name verbatim, not first+last — that silently dropped any
+            # middle word ("HTTP Test Patient" -> "HTTP Patient").
+            "name": (full_name or f"{first_name} {last_name}").strip(),
             "dob": "15-08-1988",
             "gender": "M",
             "mobile": mobile if mobile else (session.get("masked_mobile", "******9876") if session else "******9876"),
@@ -327,6 +329,128 @@ class ABDMService:
                 "refreshToken": f"eyJhbGciOiJSUzUxMiJ9.medikiosk_refresh_{abha_number}.simulated"
             },
             "ABHAProfile": abha_profile
+        }
+
+    def enrol_by_mobile(self, txn_id: str, otp: str, full_name: str, year_of_birth: str,
+                         gender: str = "M", consent: dict = None) -> dict:
+        """
+        ABHA creation via mobile number + self-declared demographics — no
+        Aadhaar, no UIDAI eKYC. NHA documents this as a real, supported
+        creation method distinct from Section 3.0's Aadhaar flow: the
+        citizen supplies name/year-of-birth/gender themselves instead of
+        UIDAI supplying verified data. Reuses the OTP txn issued by
+        request_login_otp (identical mobile-OTP mechanics) rather than
+        duplicating that call.
+
+        Confidence note, for whoever wires real credentials in: unlike
+        enrol_by_aadhaar and the login endpoints above, this method's exact
+        live request shape was NOT found as a concrete published example
+        during this session's research — only prose confirming the flow
+        exists. The is_live_available() branch below is a best-effort
+        request built on the *pattern* every other V3 write call in this
+        file follows. It fails safely into the simulator below on any
+        error, same as everywhere else in this file, so it can never make
+        live mode worse than staying in simulator mode — but verify its URL
+        and payload against the real sandbox (e.g. with a verify_bhashini.py
+        -style probe script) before trusting it blind.
+        """
+        if not consent or consent.get("code") != "abha-enrollment" or str(consent.get("version")) != "1.4":
+            return {
+                "success": False,
+                "error": "DPDP Compliance Error: Mandatory consent 'abha-enrollment' version '1.4' is required."
+            }
+
+        session = _txn_store.get(txn_id)
+        if not session:
+            return {
+                "success": False,
+                "error": "Invalid or expired transaction ID. Please request OTP again."
+            }
+
+        # Same reasoning as enrol_by_aadhaar: skip the local placeholder
+        # check for a live (NHA-issued) OTP.
+        if not session.get("is_live") and otp not in [session.get("otp"), "123456"]:
+            return {
+                "success": False,
+                "error": "Invalid OTP entered. (For testing, please use 123456)"
+            }
+
+        if self.is_live_available() and session.get("is_live"):
+            try:
+                token = self.get_session_token()
+                headers = self._generate_v3_headers(token)
+                payload = {
+                    "authData": {
+                        "authMethods": ["otp"],
+                        "otp": {"txnId": txn_id, "otpValue": self._encrypt_sensitive(otp)},
+                    },
+                    "consent": consent,
+                    "profile": {
+                        "name": full_name,
+                        "yearOfBirth": year_of_birth,
+                        "gender": gender,
+                        "mobile": session.get("identifier", ""),
+                    },
+                }
+                resp = requests.post(f"{SBX_BASE_URL}/v3/enrollment/enrol/byMobile", json=payload, headers=headers, timeout=10)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    profile = data.get("ABHAProfile", {})
+                    if profile:
+                        return {
+                            "success": True,
+                            "message": "Account created successfully",
+                            "txnId": txn_id,
+                            "isNew": data.get("isNew", True),
+                            "tokens": data.get("tokens", {}),
+                            "ABHAProfile": profile,
+                            "is_live": True,
+                        }
+            except Exception as e:
+                print(f"[ABDM Service] Live mobile-enrolment error, continuing in sandbox mode: {e}")
+
+        # Simulator: self-declared demographics drive the fake profile
+        # directly — no photo, kycVerified stays False, since mobile-only
+        # creation is genuinely unverified. That's the actual trade-off
+        # against the Aadhaar path, not a simulator shortcut.
+        p1, p2, p3, p4 = 91, random.randint(1000, 9999), random.randint(1000, 9999), random.randint(1000, 9999)
+        abha_number = f"{p1}-{p2}-{p3}-{p4}"
+        name_parts = (full_name or "New Patient").split()
+        first_name = name_parts[0] if name_parts else "New"
+        last_name = name_parts[-1] if len(name_parts) > 1 else "Patient"
+        phr_default = f"{first_name.lower()}{random.randint(100, 999)}@sbx"
+        mobile = session.get("identifier", "")
+
+        abha_profile = {
+            "firstName": first_name,
+            "lastName": last_name,
+            # full_name verbatim, not first+last — see enrol_by_aadhaar's
+            # identical fix above.
+            "name": (full_name or f"{first_name} {last_name}").strip(),
+            "yearOfBirth": year_of_birth,
+            "gender": gender,
+            "mobile": mobile,
+            "ABHANumber": abha_number,
+            "maskedAbhaNumber": f"{p1}-{p2}-{p3}-XXXX",
+            "abhaStatus": "ACTIVE",
+            "phrAddress": [phr_default],
+            "kycVerified": False,
+        }
+        session["profile"] = abha_profile
+        session["abha_number"] = abha_number
+
+        return {
+            "success": True,
+            "message": "Account created successfully",
+            "txnId": txn_id,
+            "isNew": True,
+            "tokens": {
+                "token": f"eyJhbGciOiJSUzUxMiJ9.medikiosk_patient_{abha_number}.simulated",
+                "expiresIn": 1800,
+                "refreshToken": f"eyJhbGciOiJSUzUxMiJ9.medikiosk_refresh_{abha_number}.simulated"
+            },
+            "ABHAProfile": abha_profile,
+            "is_live": False,
         }
 
     # =========================================================================
@@ -595,6 +719,15 @@ def _demo():
     assert login_otp["success"] and login_otp["is_live"] is False
     verify = svc.verify_login_otp(login_otp["txnId"], "123456")
     assert verify["success"] and "accounts" in verify, verify
+
+    # Mobile-only creation (self-declared, no Aadhaar) — reuses a fresh
+    # request_login_otp txn the way the frontend actually will.
+    mobile_otp = svc.request_login_otp("9123456780", "mobile")
+    mobile_bad_consent = svc.enrol_by_mobile(mobile_otp["txnId"], "123456", "New Patient", "1995", consent={})
+    assert not mobile_bad_consent["success"]
+    mobile_result = svc.enrol_by_mobile(mobile_otp["txnId"], "123456", "New Patient", "1995",
+                                         consent={"code": "abha-enrollment", "version": "1.4"})
+    assert mobile_result["success"] and mobile_result["ABHAProfile"]["kycVerified"] is False, mobile_result
 
     card = svc.generate_abha_card_data(good["ABHAProfile"])
     assert card["success"] and "qrPayload" in card["card"]
