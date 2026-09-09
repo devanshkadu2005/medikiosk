@@ -342,17 +342,31 @@ class ABDMService:
         request_login_otp (identical mobile-OTP mechanics) rather than
         duplicating that call.
 
-        Confidence note, for whoever wires real credentials in: unlike
-        enrol_by_aadhaar and the login endpoints above, this method's exact
-        live request shape was NOT found as a concrete published example
-        during this session's research — only prose confirming the flow
-        exists. The is_live_available() branch below is a best-effort
-        request built on the *pattern* every other V3 write call in this
-        file follows. It fails safely into the simulator below on any
-        error, same as everywhere else in this file, so it can never make
-        live mode worse than staying in simulator mode — but verify its URL
-        and payload against the real sandbox (e.g. with a verify_bhashini.py
-        -style probe script) before trusting it blind.
+        CORRECTION, checked against real sources — read before wiring
+        credentials: the "/v3/enrollment/enrol/byMobile" URL the live branch
+        below calls is a GUESS, and a follow-up check found real negative
+        evidence against it. Neither the community ABDM V3 Postman
+        collection (github.com/Nirmitee-tech/abdm-v3-postman-collection,
+        M1-ABHA collection fetched and grepped directly) nor NHA's own
+        published endpoint summaries list a "byMobile" request at all — only
+        enrol/byAadhaar, enrol/byAbdm (linking an ALREADY-EXISTING ABHA
+        number to a session, not creating one), and enrol/byDocument. Prose
+        sources confirm mobile-only self-declared ABHA creation exists as a
+        citizen-facing feature (the ABHA mobile app/portal supports it), but
+        this session found no evidence of which of those three write
+        endpoints implements it, or whether it's exposed to hospital/kiosk
+        integrators at all versus being an ABHA-app-only flow.
+        Net effect: is_live_available() below will very likely 404 or 400
+        against the real sandbox once credentials exist. That's harmless —
+        it fails safely into the simulator, same as every other live branch
+        in this file, so live mode can't be WORSE than staying in simulator
+        mode — but don't treat a "live enrolment succeeded" response from
+        this specific method as trustworthy without independently
+        confirming the endpoint first (e.g. a verify_bhashini.py-style probe
+        script, or NHA's own developer support). The other three live
+        branches in this file (enrol_by_aadhaar, request_login_otp,
+        verify_login_otp) don't carry this caveat — their shapes were
+        confirmed against concrete published request/response examples.
         """
         if not consent or consent.get("code") != "abha-enrollment" or str(consent.get("version")) != "1.4":
             return {
@@ -392,6 +406,10 @@ class ABDMService:
                         "mobile": session.get("identifier", ""),
                     },
                 }
+                # UNCONFIRMED URL — see this method's docstring: checked
+                # against the real Postman collection and NHA's own docs,
+                # neither lists "byMobile". Likely 404s; falls safely to the
+                # simulator below either way.
                 resp = requests.post(f"{SBX_BASE_URL}/v3/enrollment/enrol/byMobile", json=payload, headers=headers, timeout=10)
                 if resp.status_code == 200:
                     data = resp.json()

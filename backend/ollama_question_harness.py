@@ -9,6 +9,8 @@ from typing import Any
 
 import requests
 
+from bhashini_service import bhashini_client
+
 LOGGER = logging.getLogger("medikiosk.ollama")
 OLLAMA_URL = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "qwen3:8b"
@@ -375,12 +377,43 @@ def _build_summary_system_prompt(track: str) -> str:
     return SUMMARY_SYSTEM_PROMPT_BASE + " " + fmt
 
 
+def _translate_for_doctor(value: Any, patient_lang: str) -> Any:
+    """
+    Doctors read English clinical notes. A patient who answered in Hindi/
+    Tamil/Telugu/Marathi/Bengali had their exact words dropped into the
+    summary untranslated before this — readable only to a doctor who
+    happens to share that language. Never discards the original (DPDP-
+    conscious, same principle as the summary prompt's "never invent a
+    detail" rule): appends an English gloss alongside it instead of
+    replacing it. A no-op today (Bhashini credentials aren't configured
+    yet) - translate() returns is_live: False and this returns the value
+    completely unchanged, same as before this function existed.
+
+    Recurses into dict/list values: the AI follow-up answers this actually
+    needs to catch arrive nested one level deep (answers["ai_follow_up"] is
+    itself a dict of {field: patient's free-text answer}, not a flat string)
+    — found by testing against a real payload from an earlier session, not
+    assumed.
+    """
+    if isinstance(value, dict):
+        return {k: _translate_for_doctor(v, patient_lang) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_translate_for_doctor(v, patient_lang) for v in value]
+    if patient_lang == "en" or not isinstance(value, str) or not value.strip():
+        return value
+    result = bhashini_client.translate(value, patient_lang, "en")
+    if result.get("success") and result.get("is_live"):
+        return f"{value} [English: {result['text']}]"
+    return value
+
+
 def _format_intake_data(payload: dict) -> str:
     patient = payload.get("patient", {})
+    patient_lang = patient.get("preferred_language", "en")
     lines = [
         f"Patient: {patient.get('full_name', 'Unknown')}, {patient.get('age', '?')} yrs, {patient.get('gender', '?')}",
         f"Track: {payload.get('care_mode', 'allopathy')}",
-        f"Chief complaint (patient's own words): {payload.get('chief_complaint', 'Not reported')}",
+        f"Chief complaint (patient's own words): {_translate_for_doctor(payload.get('chief_complaint', 'Not reported'), patient_lang)}",
     ]
 
     answers = payload.get("answers") or {}
@@ -388,13 +421,13 @@ def _format_intake_data(payload: dict) -> str:
         lines.append("Structured SOCRATES / Dashavidha answers:")
         for key, value in answers.items():
             if value not in (None, "", [], 0):
-                lines.append(f"  - {key}: {value}")
+                lines.append(f"  - {key}: {_translate_for_doctor(value, patient_lang)}")
 
     ai_answers = payload.get("ai_answers") or {}
     if ai_answers:
         lines.append("AI follow-up interview answers:")
         for key, value in ai_answers.items():
-            lines.append(f"  - {key}: {value}")
+            lines.append(f"  - {key}: {_translate_for_doctor(value, patient_lang)}")
 
     vitals = payload.get("vitals") or {}
     if vitals:

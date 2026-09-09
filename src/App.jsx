@@ -155,7 +155,12 @@ export default function App() {
               full_name: item.patient?.full_name || item.patient?.name || item.answers?.full_name || 'Rajesh Verma',
               age: item.patient?.age || item.answers?.age || 40,
               gender: item.patient?.gender || item.answers?.gender || 'Male',
-              phone: item.patient?.phone || item.answers?.phone || '+91 98765 43210'
+              phone: item.patient?.phone || item.answers?.phone || '+91 98765 43210',
+              // Dropped here previously despite being on the persisted patient
+              // document — the Module C summary needs this to know which
+              // free-text answers are non-English and should be translated
+              // for the doctor rather than pasted in verbatim.
+              preferred_language: item.patient?.preferred_language || item.preferred_language || 'en'
             },
             careMode: item.careMode || item.care_mode || 'allopathy',
             symptomCategory: item.symptomCategory || item.symptom_category || 'Intake',
