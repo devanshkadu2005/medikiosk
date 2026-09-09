@@ -100,6 +100,17 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   // Gates account creation behind AbhaConsentModal (Module D: explicit,
   // granular Aadhaar/ABHA consent) rather than creating the account directly.
   const [showSignupConsent, setShowSignupConsent] = useState(false);
+  // AbhaConsentModal's own button says "I Agree & Request Aadhaar OTP" — that
+  // request needs to actually happen. otpStep tracks the real round-trip
+  // against the now-wired /api/abdm/enroll/* routes (sandbox simulator,
+  // since no live NHA credentials are configured): null = not started,
+  // 'otp' = OTP requested, awaiting entry, 'verifying' = submitting it.
+  const [signupOtpStep, setSignupOtpStep] = useState(null);
+  const [signupTxnId, setSignupTxnId] = useState('');
+  const [signupOtpValue, setSignupOtpValue] = useState('');
+  const [signupOtpError, setSignupOtpError] = useState('');
+  const [signupOtpHint, setSignupOtpHint] = useState('');
+  const [signupConsentRecord, setSignupConsentRecord] = useState(null);
 
   // Clinical Intake Mode: 'allopathy' | 'ayush' — locked in by App.jsx from the
   // URL track (or the logged-in patient's own account) before this component
@@ -255,28 +266,93 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     setShowSignupConsent(true);
   };
 
-  const handleSignupConsentAccept = (consentRecord) => {
-    const newAbhaId = patientStore.generateAbhaId();
+  // Kicks off the REAL /api/abdm/enroll/* round-trip (sandbox simulator —
+  // no live NHA credentials configured) instead of faking an ABHA ID
+  // locally, which is what happened here before despite the consent modal's
+  // own button already promising "Request Aadhaar OTP". The form only
+  // collects the Aadhaar's last 4 digits (deliberately, for privacy) but
+  // the enrollment endpoint requires a full 12-digit number to run its OTP
+  // mechanism at all — synthesized here purely to drive the simulator,
+  // never shown to the patient and never a real Aadhaar number.
+  const handleSignupConsentAccept = async (consentRecord) => {
+    setSignupConsentRecord(consentRecord);
+    setSignupOtpError('');
+    const last4 = (signUpForm.aadhaar.slice(-4) || '9999').padStart(4, '0');
+    const syntheticAadhaar = `${Math.floor(10000000 + Math.random() * 89999999)}${last4}`;
+    try {
+      const res = await fetch('http://localhost:5000/api/abdm/enroll/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aadhaar: syntheticAadhaar })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'OTP request failed');
+      setSignupTxnId(data.txnId);
+      setSignupOtpHint(data.hint || '');
+      setShowSignupConsent(false);
+      setSignupOtpStep('otp');
+    } catch (err) {
+      console.warn('[ABDM] enroll/request-otp unavailable, falling back to local ABHA generation:', err);
+      // Backend unreachable — kiosk still has to work. Falls back to the
+      // same local-only path this used to always take, so a demo doesn't
+      // die just because the Flask server isn't running.
+      finalizeSignup({ ABHANumber: patientStore.generateAbhaId(), name: signUpForm.full_name, gender: signUpForm.gender, mobile: signUpForm.phone }, consentRecord);
+    }
+  };
 
+  const finalizeSignup = (abhaProfile, consentRecord) => {
     const registeredPatient = {
-      name: signUpForm.full_name,
-      full_name: signUpForm.full_name,
-      abha_id: newAbhaId,
+      name: abhaProfile.name || signUpForm.full_name,
+      full_name: abhaProfile.name || signUpForm.full_name,
+      abha_id: abhaProfile.ABHANumber,
       age: parseInt(signUpForm.age, 10) || 30,
-      gender: signUpForm.gender,
-      phone: signUpForm.phone,
+      gender: abhaProfile.gender || signUpForm.gender,
+      phone: abhaProfile.mobile || signUpForm.phone,
       preferred_language: language,
       aadhaar_last4: signUpForm.aadhaar.slice(-4) || '9999',
       role: 'Patient',
-      consent: consentRecord
+      consent: consentRecord,
+      kyc_verified: !!abhaProfile.kycVerified
     };
 
     patientStore.savePatient(registeredPatient);
     setPatient(registeredPatient);
-    setShowSignupConsent(false);
-    alert(`🎉 Account Created & ABHA Health Card Generated!\n\nYour ABHA ID: ${newAbhaId}\nName: ${registeredPatient.full_name}\nMobile Number: ${registeredPatient.phone}\n\nYou can use this ABHA ID or Mobile Number to log in again anytime!`);
+    setSignupOtpStep(null);
+    setSignupOtpValue('');
+    alert(`🎉 Account Created & ABHA Health Card Generated!\n\nYour ABHA ID: ${registeredPatient.abha_id}\nName: ${registeredPatient.full_name}\nMobile Number: ${registeredPatient.phone}\n\nYou can use this ABHA ID or Mobile Number to log in again anytime!`);
     setAuthTab('login');
     setStep(2);
+  };
+
+  // Section 3.0 Step 3 of the ABDM Integrator Guide: verify the OTP and
+  // actually create the ABHA account via the sandbox simulator, using its
+  // real returned profile (ABHANumber, demographics, KYC-verified flag)
+  // rather than a locally-generated placeholder ID.
+  const handleVerifySignupOtp = async () => {
+    if (!signupOtpValue.trim()) return;
+    setSignupOtpError('');
+    try {
+      const res = await fetch('http://localhost:5000/api/abdm/enroll/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          txnId: signupTxnId,
+          otp: signupOtpValue.trim(),
+          mobile: signUpForm.phone,
+          full_name: signUpForm.full_name,
+          consent: signupConsentRecord
+        })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setSignupOtpError(data.error || 'OTP verification failed.');
+        return;
+      }
+      finalizeSignup(data.ABHAProfile, signupConsentRecord);
+    } catch (err) {
+      console.warn('[ABDM] enroll/verify-otp unreachable, falling back to local ABHA generation:', err);
+      finalizeSignup({ ABHANumber: patientStore.generateAbhaId(), name: signUpForm.full_name, gender: signUpForm.gender, mobile: signUpForm.phone }, signupConsentRecord);
+    }
   };
 
   // Voice Speech Recognition setup
@@ -680,6 +756,58 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             onAccept={handleSignupConsentAccept}
             aadhaarNumber={signUpForm.aadhaar}
           />
+
+          {/* Real Section 3.0 Step 3 OTP entry — the consent modal's own
+              button says "Request Aadhaar OTP"; this is that request
+              actually completing the round-trip against the sandbox
+              simulator instead of silently creating the account. */}
+          {signupOtpStep === 'otp' && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#FFFDF1]/80 backdrop-blur-md">
+              <div className="bg-[#FFFFFF] border border-[#EFEAD5] rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#245229]" />
+                  <h3 className="font-bold text-[#142618]">Enter Aadhaar OTP</h3>
+                </div>
+                <p className="text-xs text-[#4E6552]">
+                  An OTP was sent to your Aadhaar-registered mobile number.
+                  {signupOtpHint && <span className="block mt-1 font-mono text-[#9A6B10]">{signupOtpHint}</span>}
+                </p>
+                <input
+                  type="text"
+                  maxLength={6}
+                  inputMode="numeric"
+                  autoFocus
+                  value={signupOtpValue}
+                  onChange={e => setSignupOtpValue(e.target.value.replace(/\D/g, ''))}
+                  onKeyDown={e => { if (e.key === 'Enter') handleVerifySignupOtp(); }}
+                  placeholder="6-digit OTP"
+                  className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-center text-lg tracking-widest text-[#142618] focus:border-[#59C749] focus:outline-none"
+                />
+                {signupOtpError && (
+                  <p className="text-xs text-[#A62139] font-semibold">{signupOtpError}</p>
+                )}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => { setSignupOtpStep(null); setSignupOtpValue(''); setSignupOtpError(''); }}
+                    className="flex-1 px-4 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleVerifySignupOtp}
+                    disabled={signupOtpValue.length < 6}
+                    className={`flex-1 px-4 py-2.5 font-bold rounded-xl transition-all ${
+                      signupOtpValue.length >= 6
+                        ? 'bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618]'
+                        : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
+                    }`}
+                  >
+                    Verify & Create ABHA
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {authTab === 'login' && (
             <div className="flex justify-end pt-4 border-t border-[#F7F4E1]">
