@@ -54,7 +54,7 @@ const CATEGORY_ACCENT_CLASSES = {
   red: { active: 'bg-[#A62139]/15 border-[#A62139]', iconBg: 'bg-[#A62139]/20 text-[#A62139]' }
 };
 
-export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser, careTrack }) {
+export default function KioskIntake({ currentVitals, onEncounterSubmit, language, isDoctorAvailable = true, opdSessionNumber = 1, initialStep = 2, currentUser, careTrack, onIdentify }) {
   const { t } = useTranslation();
   const isHindi = language === 'hi';
   // Step State: 1 = Patient Auth / Sign Up, 2 = Multimodal Voice & Touch Intake, 3 = Medical Document OCR, 4 = Review & Submit
@@ -317,6 +317,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
     patientStore.savePatient(registeredPatient);
     setPatient(registeredPatient);
+    onIdentify?.(registeredPatient);
     setSignupOtpStep(null);
     setSignupOtpValue('');
     alert(`🎉 Account Created & ABHA Health Card Generated!\n\nYour ABHA ID: ${registeredPatient.abha_id}\nName: ${registeredPatient.full_name}\nMobile Number: ${registeredPatient.phone}\n\nYou can use this ABHA ID or Mobile Number to log in again anytime!`);

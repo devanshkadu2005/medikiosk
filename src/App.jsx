@@ -195,6 +195,22 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Module D: "temporary session data is cleared immediately after
+  // submission" — a deliberate action the patient (or kiosk operator)
+  // triggers when they're done, since silently wiping currentUser the
+  // instant handleEncounterSubmit fires would blank the patient's own
+  // dashboard right as they're about to review the record they just
+  // created. Resets to a genuinely empty identity (not the demo default,
+  // which is itself a real-looking patient — resetting to it wouldn't
+  // actually clear anything) and sends the kiosk back to the language
+  // gate, ready clean for whoever approaches it next.
+  const resetPatientSession = () => {
+    setCurrentUser({ role: 'Patient' });
+    setPatientOnboarded(false);
+    setOnboardStep('language');
+    navigateTo('/', 'landing');
+  };
+
   const handleLogin = (role, userDetails) => {
     setCurrentUser(userDetails);
     // Rohan's navigateTo() updates the URL (pushState) as well as activeRole, which
@@ -342,6 +358,7 @@ export default function App() {
                 setKioskInitialStep(3);
                 setPatientSubView('kiosk');
               }}
+              onEndSession={resetPatientSession}
               currentUser={currentUser}
               language={language}
             />
@@ -384,7 +401,21 @@ export default function App() {
                 </button>
               </div>
               <KioskIntake
-                key={kioskInitialStep}
+                // Keying on kioskInitialStep alone meant two DIFFERENT patients
+                // both starting a fresh intake (kioskInitialStep=1, the normal
+                // case) reused the same mounted instance — React only remounts
+                // (resetting useState) when the key itself changes, and this key
+                // never did between patients. Every internal field with no
+                // explicit currentUser-sync effect (chiefComplaint, answers,
+                // scannedDoc, signUpForm...) would silently carry over from
+                // whoever used this kiosk last into the next patient's session —
+                // the concrete failure mode "session data cleared immediately
+                // after submission" exists to prevent. Keying on the patient's
+                // own identity too forces a real remount on every genuinely new
+                // session, submitted or not, while a same-patient re-entry
+                // (Describe Illness / OCR Detection from their own dashboard)
+                // correctly keeps composing onto the same identity.
+                key={`${kioskInitialStep}-${currentUser?.abha_id || 'anon'}`}
                 initialStep={kioskInitialStep}
                 currentVitals={currentVitals}
                 onEncounterSubmit={handleEncounterSubmit}
@@ -393,6 +424,14 @@ export default function App() {
                 opdSessionNumber={opdSessionNumber}
                 currentUser={currentUser}
                 careTrack={careTrack || currentUser?.careMode || 'ayush'}
+                // New-patient sign-up (inside KioskIntake's own step 1) never
+                // propagated the freshly-created identity back up here — it only
+                // updated KioskIntake's own local `patient` state and
+                // localStorage. currentUser stayed whatever it was before (the
+                // demo default, or empty after End Session), so the header and
+                // every other currentUser-reading screen kept showing the wrong
+                // (or generic) identity for a patient who had just signed up.
+                onIdentify={setCurrentUser}
               />
             </div>
           )

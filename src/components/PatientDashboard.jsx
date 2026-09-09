@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  User, ShieldCheck, Activity, Heart, Thermometer, FileText, Download, 
-  PlusCircle, Calendar, CheckCircle2, Clock, Pill, Stethoscope, ChevronRight, Sparkles, Printer, ScanLine, FileSearch
+import {
+  User, ShieldCheck, Activity, Heart, Thermometer, FileText, Download,
+  PlusCircle, Calendar, CheckCircle2, Clock, Pill, Stethoscope, ChevronRight, Sparkles, Printer, ScanLine, FileSearch, LogOut
 } from 'lucide-react';
 
-export default function PatientDashboard({ 
-  encounterQueue = [], 
+export default function PatientDashboard({
+  encounterQueue = [],
   onDescribeIllness,
   onOcrDetection,
+  onEndSession,
   currentVitals,
   language = 'hi',
   currentUser
@@ -187,6 +188,22 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
               className="px-5 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1F7A3D] border border-[#59C749]/40 font-extrabold text-xs rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
             >
               <ScanLine className="w-4 h-4 text-[#245229]" /> OCR Detection
+            </button>
+          )}
+
+          {/* Deliberate session-end action (Module D: "temporary session
+              data is cleared immediately after submission") — a shared
+              kiosk shouldn't carry one patient's name, ABHA ID and answers
+              forward to whoever approaches it next. Confirms first since
+              this discards the current view; the underlying encounter
+              record is already safely submitted and in the doctor's queue
+              regardless of what happens here. */}
+          {onEndSession && (
+            <button
+              onClick={() => { if (window.confirm('End this session? The kiosk will return to the language screen for the next patient.')) onEndSession(); }}
+              className="px-5 py-2.5 bg-[#FFFFFF] hover:bg-[#F7F4E1] text-[#526857] border border-[#F7F4E1] font-bold text-xs rounded-xl transition-all flex items-center gap-2"
+            >
+              <LogOut className="w-4 h-4" /> Done — End Session
             </button>
           )}
         </div>
