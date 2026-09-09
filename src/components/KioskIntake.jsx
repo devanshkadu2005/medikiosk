@@ -607,9 +607,9 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F7F4E1] pb-4">
             <div>
               <h3 className="font-bold text-lg text-[#142618] flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#245229]" /> ABHA Digital Health Account Portal
+                <ShieldCheck className="w-5 h-5 text-[#245229]" /> {t('kiosk.abhaPortalTitle')}
               </h3>
-              <p className="text-xs text-[#4E6552]">Sign up as a new patient or login with existing ABHA ID.</p>
+              <p className="text-xs text-[#4E6552]">{t('kiosk.abhaPortalSubtitle')}</p>
             </div>
 
             {/* Auth Tab Switcher */}
@@ -620,7 +620,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   authTab === 'login' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
                 }`}
               >
-                <LogIn className="w-4 h-4" /> Existing Patient Login
+                <LogIn className="w-4 h-4" /> {t('kiosk.existingLogin')}
               </button>
               <button
                 onClick={() => setAuthTab('signup')}
@@ -628,7 +628,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   authTab === 'signup' ? 'bg-[#59C749] text-[#142618] shadow' : 'text-[#4E6552] hover:text-[#1D2E20]'
                 }`}
               >
-                <UserPlus className="w-4 h-4" /> New Patient Sign Up
+                <UserPlus className="w-4 h-4" /> {t('kiosk.newSignup')}
               </button>
             </div>
           </div>
@@ -640,10 +640,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               <div className="p-6 rounded-2xl bg-gradient-to-br from-[#FFFDF1] via-[#FFFFFF] to-[#FFFDF1] border border-[#F7F4E1] flex flex-col justify-between space-y-4 shadow-2xl">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#245229] uppercase tracking-widest flex items-center gap-1.5">
-                    <QrCode className="w-4 h-4" /> Official ABHA Health Card
+                    <QrCode className="w-4 h-4" /> {t('kiosk.officialAbhaCard')}
                   </span>
                   <span className="text-xs text-[#59C749] font-medium">
-                    Verified ABDM
+                    {t('kiosk.verifiedAbdm')}
                   </span>
                 </div>
                 <div>
@@ -652,8 +652,8 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   <p className="text-xs text-[#4E6552]">{patient.age} Yrs | {patient.gender} | Ph: {patient.phone}</p>
                 </div>
                 <div className="pt-3 border-t border-[#F7F4E1]/80 flex items-center justify-between text-xs text-[#4E6552]">
-                  <span>Facility: AIIA Government Hospital OPD</span>
-                  <span className="text-[#245229] font-semibold">Ready for Checkup</span>
+                  <span>{t('kiosk.facilityName')}</span>
+                  <span className="text-[#245229] font-semibold">{t('kiosk.readyForCheckup')}</span>
                 </div>
               </div>
 
@@ -675,7 +675,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">Full Patient Name</label>
+                  <label className="text-xs font-semibold text-[#4E6552] block mb-1">{t('kiosk.fullPatientName')}</label>
                   <input
                     type="text"
                     value={patient.full_name}
@@ -686,7 +686,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
                 <div className="p-3 rounded-xl bg-[#FFFDF1]/60 border border-[#F7F4E1] text-xs text-[#4E6552] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#1F7A3D] shrink-0" />
-                  <span>DPDP Act 2023 Compliant: Encrypted identity authentication active.</span>
+                  <span>{t('kiosk.dpdpNotice')}</span>
                 </div>
               </div>
             </div>
@@ -697,18 +697,18 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
             <form onSubmit={handleSignUpSubmit} className="space-y-4">
               <div className="p-4 rounded-xl bg-[#59C749]/10 border border-[#59C749]/30 text-[#1F7A3D] text-xs flex items-center justify-between">
                 <span className="font-bold flex items-center gap-2">
-                  <UserPlus className="w-4 h-4" /> New Patient ABHA Registration
+                  <UserPlus className="w-4 h-4" /> {t('kiosk.newRegistrationTitle')}
                 </span>
-                <span>Instant National Health ID Creation</span>
+                <span>{t('kiosk.instantIdCreation')}</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Full Name (As per Aadhaar)</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.fullNameAadhaar')}</label>
                   <input
                     type="text"
                     required
-                    placeholder="Enter your full name"
+                    placeholder={t('kiosk.enterFullName')}
                     value={signUpForm.full_name}
                     onChange={e => setSignUpForm({ ...signUpForm, full_name: e.target.value })}
                     className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
@@ -716,11 +716,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 </div>
 
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Mobile Number (Aadhaar Linked)</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.mobileAadhaar')}</label>
                   <input
                     type="tel"
                     required
-                    placeholder="10-digit mobile number"
+                    placeholder={t('kiosk.mobilePlaceholder')}
                     value={signUpForm.phone}
                     onChange={e => setSignUpForm({ ...signUpForm, phone: e.target.value })}
                     className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
@@ -728,7 +728,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 </div>
 
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Age (Years)</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.ageYears')}</label>
                   <input
                     type="number"
                     required
@@ -740,20 +740,20 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 </div>
 
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Gender</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.genderLabel')}</label>
                   <select
                     value={signUpForm.gender}
                     onChange={e => setSignUpForm({ ...signUpForm, gender: e.target.value })}
                     className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-[#142618] focus:border-[#59C749] focus:outline-none"
                   >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
+                    <option value="Male">{t('kiosk.genderMale')}</option>
+                    <option value="Female">{t('kiosk.genderFemale')}</option>
+                    <option value="Other">{t('kiosk.genderOther')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[#4E6552] block font-bold mb-1">Aadhaar Number (Last 4 digits optional)</label>
+                  <label className="text-[#4E6552] block font-bold mb-1">{t('kiosk.aadhaarLast4')}</label>
                   <input
                     type="text"
                     maxLength={4}
@@ -775,7 +775,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   type="submit"
                   className="px-6 py-3 bg-gradient-to-r from-[#4EBD3E] to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg hover:brightness-110 transition-all flex items-center gap-2 text-xs"
                 >
-                  <UserPlus className="w-4 h-4" /> Create ABHA ID & Start Intake
+                  <UserPlus className="w-4 h-4" /> {t('kiosk.createAbhaBtn')}
                 </button>
               </div>
             </form>
@@ -797,10 +797,10 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               <div className="bg-[#FFFFFF] border border-[#EFEAD5] rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#245229]" />
-                  <h3 className="font-bold text-[#142618]">Enter Aadhaar OTP</h3>
+                  <h3 className="font-bold text-[#142618]">{t('kiosk.otpTitle')}</h3>
                 </div>
                 <p className="text-xs text-[#4E6552]">
-                  An OTP was sent to your Aadhaar-registered mobile number.
+                  {t('kiosk.otpSentNotice')}
                   {signupOtpHint && <span className="block mt-1 font-mono text-[#9A6B10]">{signupOtpHint}</span>}
                 </p>
                 <input
@@ -811,7 +811,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   value={signupOtpValue}
                   onChange={e => setSignupOtpValue(e.target.value.replace(/\D/g, ''))}
                   onKeyDown={e => { if (e.key === 'Enter') handleVerifySignupOtp(); }}
-                  placeholder="6-digit OTP"
+                  placeholder={t('kiosk.otpPlaceholder')}
                   className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl p-3 text-center text-lg tracking-widest text-[#142618] focus:border-[#59C749] focus:outline-none"
                 />
                 {signupOtpError && (
@@ -822,7 +822,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                     onClick={() => { setSignupOtpStep(null); setSignupOtpValue(''); setSignupOtpError(''); }}
                     className="flex-1 px-4 py-2.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#33473A] font-semibold rounded-xl transition-colors"
                   >
-                    Cancel
+                    {t('kiosk.cancelBtn')}
                   </button>
                   <button
                     onClick={handleVerifySignupOtp}
@@ -833,7 +833,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                         : 'bg-[#F7F4E1] text-[#526857] cursor-not-allowed'
                     }`}
                   >
-                    Verify & Create ABHA
+                    {t('kiosk.verifyCreateAbha')}
                   </button>
                 </div>
               </div>
@@ -854,7 +854,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                 }}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
               >
-                Proceed to Clinical Intake <ChevronRight className="w-5 h-5" />
+                {t('kiosk.proceedToIntake')} <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           )}
