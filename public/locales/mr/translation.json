@@ -7,11 +7,7 @@
     "logout": "लॉग आउट",
     "language": "भाषा",
     "english": "इंग्रजी (English)",
-    "hindi": "हिंदी (Hindi)",
-    "tamil": "तमिळ (Tamil)",
-    "telugu": "तेलगू (Telugu)",
-    "marathi": "मराठी (Marathi)",
-    "bengali": "बंगाली (Bengali)"
+    "hindi": "हिंदी (Hindi)"
   },
   "login": {
     "title": "मेडीकिओस्क प्रवेश पोर्टल",

@@ -7,11 +7,7 @@
     "logout": "లాగ్ అవుట్",
     "language": "భాష",
     "english": "ఇంగ్లీష్ (English)",
-    "hindi": "హిందీ (Hindi)",
-    "tamil": "తమిళం (Tamil)",
-    "telugu": "తెలుగు (Telugu)",
-    "marathi": "మరాఠీ (Marathi)",
-    "bengali": "బెంగాలీ (Bengali)"
+    "hindi": "హిందీ (Hindi)"
   },
   "login": {
     "title": "మెడికియోస్క్ యాక్సెస్ పోర్టల్",

@@ -111,6 +111,11 @@ from ocr_parser import parse_medical_text
 # dev:backend script points at this file). It sat disconnected from every
 # request the app actually serves. Wired in below.
 from abdm_service import abdm_client
+# Module A (Voice): same dual-mode pattern as abdm_service — real Bhashini
+# ULCA pipeline when BHASHINI_USER_ID/BHASHINI_ULCA_API_KEY are set, graceful
+# is_live=False fallback otherwise so the existing browser Web Speech API
+# (src/services/speech.js) keeps working completely undisturbed.
+from bhashini_service import bhashini_client
 
 app = Flask(__name__)
 CORS(app)
@@ -376,6 +381,41 @@ def abdm_generate_card():
     data = request.get_json(silent=True) or {}
     result = abdm_client.generate_abha_card_data(data)
     return jsonify(result), 200
+
+# --- 3C. BHASHINI VOICE SERVICES (Module A) ---
+# Not yet called by the frontend — src/services/speech.js's browser-based
+# Web Speech API is the live voice path and stays untouched. These routes
+# exist so going live is a paste-in-the-key operation (set BHASHINI_USER_ID
+# + BHASHINI_ULCA_API_KEY) with no further backend/frontend rewiring needed.
+
+@app.route('/api/bhashini/status', methods=['GET'])
+def bhashini_status():
+    return jsonify({"is_live": bhashini_client.is_live_available()}), 200
+
+@app.route('/api/bhashini/asr', methods=['POST'])
+def bhashini_asr():
+    data = request.get_json(silent=True) or {}
+    result = bhashini_client.speech_to_text(
+        data.get("audioContent", ""), data.get("language", "en"),
+        data.get("audioFormat", "wav"), data.get("samplingRate", 16000)
+    )
+    return jsonify(result), 200 if result.get("success") else 503
+
+@app.route('/api/bhashini/translate', methods=['POST'])
+def bhashini_translate():
+    data = request.get_json(silent=True) or {}
+    result = bhashini_client.translate(
+        data.get("text", ""), data.get("sourceLanguage", "en"), data.get("targetLanguage", "en")
+    )
+    return jsonify(result), 200 if result.get("success") else 503
+
+@app.route('/api/bhashini/tts', methods=['POST'])
+def bhashini_tts():
+    data = request.get_json(silent=True) or {}
+    result = bhashini_client.text_to_speech(
+        data.get("text", ""), data.get("language", "en"), data.get("gender", "female")
+    )
+    return jsonify(result), 200 if result.get("success") else 503
 
 # --- 4. MONGODB ENCOUNTERS & TRIAGE API ---
 

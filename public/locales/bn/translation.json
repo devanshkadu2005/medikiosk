@@ -7,11 +7,7 @@
     "logout": "লগ আউট",
     "language": "ভাষা",
     "english": "ইংরেজি (English)",
-    "hindi": "হিন্দি (Hindi)",
-    "tamil": "তামিল (Tamil)",
-    "telugu": "তেলুগু (Telugu)",
-    "marathi": "মারাঠি (Marathi)",
-    "bengali": "বাংলা (Bengali)"
+    "hindi": "হিন্দি (Hindi)"
   },
   "login": {
     "title": "মেডিকিয়ওস্ক অ্যাক্সেস পোর্টাল",

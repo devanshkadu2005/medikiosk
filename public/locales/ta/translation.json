@@ -7,11 +7,7 @@
     "logout": "வெளியேறு",
     "language": "மொழி",
     "english": "ஆங்கிலம் (English)",
-    "hindi": "ஹிந்தி (Hindi)",
-    "tamil": "தமிழ் (Tamil)",
-    "telugu": "தெலுங்கு (Telugu)",
-    "marathi": "மராத்தி (Marathi)",
-    "bengali": "பெங்காலி (Bengali)"
+    "hindi": "ஹிந்தி (Hindi)"
   },
   "login": {
     "title": "மெடிகியோஸ்க் அணுகல் போர்டல்",
