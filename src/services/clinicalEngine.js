@@ -11,7 +11,17 @@ export const SYMPTOM_CATEGORIES = [
   { id: 'abdominal', name: 'Abdominal Pain & Digestion', name_hi: 'पेट दर्द एवं पाचन तंत्र', category: 'Gastrointestinal', icon: 'Activity' },
   { id: 'headache', name: 'Headache & Dizziness', name_hi: 'सिरदर्द एवं चक्कर आना', category: 'Neurological', icon: 'Brain' },
   { id: 'joint_pain', name: 'Joint & Muscle Pain', name_hi: 'जोड़ों व मांसपेशियों का दर्द', category: 'Musculoskeletal', icon: 'Activity' },
-  { id: 'ayush_general', name: 'Ayurvedic Wellness & Prakriti Checkup', name_hi: 'आयुर्वेदिक प्रकृति एवं स्वास्थ्य जांच', category: 'AYUSH Speciality', icon: 'Feather' }
+  // Was 'ayush_general' — an id no other file in this codebase used. The
+  // actual Ayurveda category card (KioskIntake's AYURVEDA_CATEGORIES) and the
+  // fallback decision tree (DECISION_TREES) both use 'ayush_wellness'. Every
+  // time a patient picked that card, SYMPTOM_CATEGORIES.find(id===selected)
+  // returned undefined here, so the encounter's final symptomCategory field
+  // silently came back undefined — confirmed live: the submitted encounter's
+  // stored category was the generic "Routine Checkup" default rather than
+  // this name, because JSON.stringify drops an undefined value entirely, so
+  // the backend's own fallback default filled in instead of ever hearing
+  // what was actually selected.
+  { id: 'ayush_wellness', name: 'Ayurvedic Wellness & Prakriti Checkup', name_hi: 'आयुर्वेदिक प्रकृति एवं स्वास्थ्य जांच', category: 'AYUSH Speciality', icon: 'Feather' }
 ];
 
 export const SOCRATES_QUESTIONS = {
