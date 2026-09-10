@@ -30,7 +30,7 @@ if not bhashini_client.is_live_available():
 print("Extracting every spoken phrase from the frontend source...")
 result = subprocess.run(
     ["node", os.path.join(HERE, "extract_spoken_strings.mjs")],
-    capture_output=True, text=True, check=True,
+    capture_output=True, text=True, encoding="utf-8", check=True,
 )
 phrases = json.loads(result.stdout)
 print(f"Found {len(phrases)} (language, phrase) pairs.")

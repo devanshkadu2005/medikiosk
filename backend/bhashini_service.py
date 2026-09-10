@@ -28,6 +28,16 @@ import json
 import threading
 import requests
 
+# Load .env so this module works when imported directly (warm_bhashini_cache.py,
+# a REPL), not only when app_mongo.py has already populated os.environ.
+_env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+if os.path.exists(_env):
+    for _line in open(_env, encoding="utf-8"):
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.split("#")[0].strip())
+
 CONFIG_URL = "https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPipeline"
 # Public default pipeline covering ASR + Translation + TTS for the 6 kiosk languages.
 DEFAULT_PIPELINE_ID = "64392f96daac500b55c543cd"
@@ -236,15 +246,18 @@ bhashini_client = BhashiniService()
 
 
 def _demo():
-    """ponytail self-check: fallback mode never crashes and always reports is_live=False."""
+    """ponytail self-check: fallback mode never crashes and always reports is_live=False.
+    Forces fallback regardless of whether .env has real keys."""
     svc = BhashiniService()
+    svc.user_id = ""
+    svc.api_key = ""
     assert svc.is_live_available() is False
     assert svc.speech_to_text("", "hi") == {"success": False, "is_live": False,
                                              "reason": "Bhashini credentials not configured"}
     assert svc.translate("hello", "en", "en") == {"success": True, "is_live": False, "text": "hello"}
     r = svc.translate("hello", "en", "hi")
     assert r["success"] is False and r["is_live"] is False
-    r = svc.text_to_speech("hello", "hi")
+    r = svc.text_to_speech("uncached phrase for the self-check", "hi")
     assert r["success"] is False and r["is_live"] is False
     assert svc.text_to_speech("", "hi") == {"success": False, "is_live": False, "reason": "empty text"}
     print("bhashini_service self-check passed (fallback mode)")

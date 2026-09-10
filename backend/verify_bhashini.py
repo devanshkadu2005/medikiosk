@@ -22,6 +22,12 @@ import os
 import sys
 import requests
 
+# Windows consoles default to cp1252 and crash printing Hindi/Tamil output.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 # Load .env the same way app_mongo.py does.
 _env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
 if os.path.exists(_env):
@@ -73,7 +79,7 @@ data = resp.json()
 service_id = data["pipelineResponseConfig"][0]["config"][0]["serviceId"]
 callback_url = data["pipelineInferenceAPIEndPoint"]["callbackUrl"]
 dynamic_auth = data["pipelineInferenceAPIEndPoint"]["inferenceApiKey"]
-print(f"    OK — serviceId={service_id}")
+print(f"    OK - serviceId={service_id}")
 print(f"    callbackUrl={callback_url}")
 print(f"    dynamic inferenceApiKey name={dynamic_auth['name']!r}, value={dynamic_auth['value'][:10]}...")
 print("    => CONFIRMED: BHASHINI_USER_ID + BHASHINI_UDYAT_KEY are userID + ulcaApiKey. Good.")
@@ -99,7 +105,7 @@ def try_compute(label, headers):
     print(f"    HTTP {r.status_code}")
     if r.status_code == 200:
         out = r.json()["pipelineResponse"][0]["output"][0]["target"]
-        print(f"    OK — translated text: {out!r}")
+        print(f"    OK - translated text: {out!r}")
         return True
     print(f"    Body: {r.text[:500]}")
     return False
