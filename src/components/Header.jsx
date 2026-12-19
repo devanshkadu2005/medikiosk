@@ -32,7 +32,7 @@ export default function Header({
     if (activeRole === 'patient') {
       return (
         <span className="flex items-center gap-1.5 px-3 py-1 bg-[#59C749]/10 border border-[#59C749]/30 text-[#1F7A3D] text-xs font-bold rounded-full">
-          <User className="w-3.5 h-3.5" /> Patient: {currentUser?.name || currentUser?.full_name || 'Patient'}
+          <User className="w-3.5 h-3.5" /> {currentUser?.name || currentUser?.full_name ? `Patient: ${currentUser.name || currentUser.full_name}` : 'Patient'}
         </span>
       );
     }

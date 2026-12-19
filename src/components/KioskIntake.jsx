@@ -58,20 +58,21 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   const { t } = useTranslation();
   const isHindi = language === 'hi';
   // Step State: 1 = Patient Auth / Sign Up, 2 = Multimodal Voice & Touch Intake, 3 = Medical Document OCR, 4 = Review & Submit
-  const [step, setStep] = useState(initialStep);
+  // Never skip identification for someone we have no name for.
+  const [step, setStep] = useState(currentUser?.full_name || currentUser?.name ? initialStep : 1);
 
   // Auth Mode: 'login' | 'signup'
   const [authTab, setAuthTab] = useState('login');
 
   // Patient Info State (Dynamic from logged-in user or default)
   const [patient, setPatient] = useState({
-    abha_id: currentUser?.abha_id || '91-8840-2910-4491',
-    full_name: currentUser?.name || currentUser?.full_name || 'Rajesh Verma',
-    age: currentUser?.age || 52,
-    gender: currentUser?.gender || 'Male',
-    phone: currentUser?.phone || '9876543210',
+    abha_id: currentUser?.abha_id || '',
+    full_name: currentUser?.name || currentUser?.full_name || '',
+    age: currentUser?.age || '',
+    gender: currentUser?.gender || '',
+    phone: currentUser?.phone || '',
     preferred_language: language || 'en',
-    aadhaar_last4: currentUser?.aadhaar_last4 || '4829'
+    aadhaar_last4: currentUser?.aadhaar_last4 || ''
   });
 
   // Keep patient state synced with active currentUser prop
@@ -209,14 +210,18 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
 
   // Evaluate Decision Tree & Triage Realtime — only meaningful after the patient
   // has submitted a chief complaint; before that we return a safe neutral object.
-  const decisionTreeEval = chiefComplaintSubmitted
+  const decisionTreeEval = chiefComplaintSubmitted && selectedCategory === 'chest_pain' && Object.keys(treeAnswers).length
     ? decisionTreeEngine.evaluateChestPainTree(treeAnswers, currentVitals)
-    : { isRedFlag: false, priority: 'ROUTINE', riskPercentage: 0, redFlags: [], differentials: [] };
-  const triage = chiefComplaintSubmitted && selectedCategory === 'chest_pain' && decisionTreeEval.isRedFlag
+    : null;
+  const scored = decisionTreeEval?.isRedFlag
     ? { priority: decisionTreeEval.priority, isRedFlag: true, riskPercentage: decisionTreeEval.riskPercentage, riskLevel: 'HIGH_CRITICAL', redFlags: decisionTreeEval.redFlags }
     : chiefComplaintSubmitted
       ? clinicalEngine.evaluateTriage(answers, currentVitals)
       : { isRedFlag: false, priority: 'ROUTINE', riskPercentage: 0, riskLevel: 'ROUTINE', redFlags: [] };
+  // Chest pain goes to the front of the queue on the complaint alone.
+  const triage = chiefComplaintSubmitted && selectedCategory === 'chest_pain'
+    ? { ...scored, priority: 'RED_FLAG_CRITICAL', isRedFlag: true, redFlags: ['Chest pain reported.', ...scored.redFlags] }
+    : scored;
 
   // Reset to Routine Checkup Defaults
   const applyRoutineCheckupDefaults = () => {
@@ -240,23 +245,15 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     setSelectedCategory(catId);
     if (catId === 'routine_checkup') {
       applyRoutineCheckupDefaults();
-    } else if (catId === 'chest_pain') {
+    } else if (catId === 'chest_pain' || catId === 'fever') {
+      // Only the site follows from the choice; the rest is the patient's to answer.
       setAnswers(prev => ({
         ...prev,
-        site: 'chest_center',
-        character: 'pressure_squeezing',
-        radiation: 'to_arm_jaw',
-        associations: ['shortness_of_breath'],
-        severity: 8
-      }));
-    } else if (catId === 'fever') {
-      setAnswers(prev => ({
-        ...prev,
-        site: 'head_forehead',
-        character: 'burning_heat',
+        site: catId === 'chest_pain' ? 'chest_center' : '',
+        character: '',
         radiation: 'none',
-        associations: ['chills_sweats'],
-        severity: 5
+        associations: [],
+        severity: 0
       }));
     }
   };
@@ -328,11 +325,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       name: abhaProfile.name || signUpForm.full_name,
       full_name: abhaProfile.name || signUpForm.full_name,
       abha_id: abhaProfile.ABHANumber,
-      age: parseInt(signUpForm.age, 10) || 30,
+      age: parseInt(signUpForm.age, 10) || '',
       gender: abhaProfile.gender || signUpForm.gender,
       phone: abhaProfile.mobile || signUpForm.phone,
       preferred_language: language,
-      aadhaar_last4: signUpForm.aadhaar.slice(-4) || '9999',
+      aadhaar_last4: signUpForm.aadhaar.slice(-4),
       role: 'Patient',
       consent: consentRecord,
       kyc_verified: !!abhaProfile.kycVerified
@@ -630,6 +627,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       console.warn('Backend encounter sync failed:', err);
     }
 
+    onIdentify?.({ ...patient, careMode }); // so the dashboard finds this walk-in's visit and track
     onEncounterSubmit(encounterRecord);
     alert('Intake completed! Your summary & FHIR record have been pushed to the OPD Doctor Dashboard.');
     setStep(1);
@@ -749,14 +747,11 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   <span className="text-xs font-bold text-[#245229] uppercase tracking-widest flex items-center gap-1.5">
                     <QrCode className="w-4 h-4" /> {t('kiosk.officialAbhaCard')}
                   </span>
-                  <span className="text-xs text-[#59C749] font-medium">
-                    {t('kiosk.verifiedAbdm')}
-                  </span>
                 </div>
                 <div>
-                  <p className="text-xl font-mono font-bold text-[#142618] tracking-wider">{patient.abha_id}</p>
-                  <h4 className="text-base font-bold text-[#1D2E20] mt-1">{patient.full_name}</h4>
-                  <p className="text-xs text-[#4E6552]">{patient.age} Yrs | {patient.gender} | Ph: {patient.phone}</p>
+                  <p className="text-xl font-mono font-bold text-[#142618] tracking-wider">{patient.abha_id || 'No ABHA ID linked'}</p>
+                  <h4 className="text-base font-bold text-[#1D2E20] mt-1">{patient.full_name || 'Walk-in patient'}</h4>
+                  <p className="text-xs text-[#4E6552]">{[patient.age && `${patient.age} Yrs`, patient.gender, patient.phone && `Ph: ${patient.phone}`].filter(Boolean).join(' | ')}</p>
                 </div>
                 <div className="pt-3 border-t border-[#F7F4E1]/80 flex items-center justify-between text-xs text-[#4E6552]">
                   <span>{t('kiosk.facilityName')}</span>
@@ -791,9 +786,24 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   />
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#FFFDF1]/60 border border-[#F7F4E1] text-xs text-[#4E6552] flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#1F7A3D] shrink-0" />
-                  <span>{t('kiosk.dpdpNotice')}</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number" min="0" max="120" placeholder="Age" aria-label="Age"
+                    value={patient.age}
+                    onChange={e => setPatient({ ...patient, age: e.target.value })}
+                    className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl px-3.5 py-2.5 text-sm text-[#142618] focus:outline-none focus:border-[#59C749]"
+                  />
+                  <select
+                    aria-label="Gender"
+                    value={patient.gender}
+                    onChange={e => setPatient({ ...patient, gender: e.target.value })}
+                    className="w-full bg-[#FFFDF1] border border-[#EFEAD5] rounded-xl px-3.5 py-2.5 text-sm text-[#142618] focus:outline-none focus:border-[#59C749]"
+                  >
+                    <option value="">Gender</option>
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -981,6 +991,8 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           {authTab === 'login' && (
             <div className="flex justify-end pt-4 border-t border-[#F7F4E1]">
               <button
+                disabled={!patient.full_name.trim()}
+                title={patient.full_name.trim() ? undefined : 'Enter your name first'}
                 onClick={() => {
                   setStep(2);
                   setSubStep('complaint'); // fresh entry into step 2 always starts here
@@ -990,7 +1002,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
                   applyRoutineCheckupDefaults();
                   speakPrompt(t('kiosk.welcomePrompt'));
                 }}
-                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
+                className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#59C749] to-[#59C749] hover:from-[#4EBD3E] hover:to-[#4EBD3E] text-[#142618] font-bold rounded-xl shadow-lg transition-all"
               >
                 {t('kiosk.proceedToIntake')} <ChevronRight className="w-5 h-5" />
               </button>
@@ -1621,7 +1633,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
               onClick={handleSubmitIntake}
               className="flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-[#4EBD3E] to-[#1F7A3D] text-[#142618] font-extrabold text-sm rounded-xl shadow-xl hover:brightness-110 transition-all"
             >
-              Submit to Doctor OPD Queue & Sync ABHA <CheckCircle2 className="w-5 h-5" />
+              Submit to Doctor OPD Queue <CheckCircle2 className="w-5 h-5" />
             </button>
           </div>
         </div>

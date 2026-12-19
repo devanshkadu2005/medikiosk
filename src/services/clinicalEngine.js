@@ -242,6 +242,7 @@ class ClinicalEngine {
 
   // Generate ABDM HL7 FHIR R4 Bundle
   generateFHIRPayload(patient, encounter, answers, vitals, triage, scannedDoc) {
+    const patientId = patient.abha_id || encounter.id;
     return {
       resourceType: "Bundle",
       id: `bundle-${encounter.id || Date.now()}`,
@@ -250,25 +251,22 @@ class ClinicalEngine {
       },
       identifier: {
         system: "https://healthid.ndhm.gov.in",
-        value: patient.abha_id
+        value: patientId
       },
       type: "document",
       timestamp: new Date().toISOString(),
       entry: [
         {
-          fullUrl: `urn:uuid:patient-${patient.abha_id}`,
+          fullUrl: `urn:uuid:patient-${patientId}`,
           resource: {
             resourceType: "Patient",
-            id: patient.abha_id,
-            identifier: [
-              {
-                system: "https://healthid.ndhm.gov.in",
-                value: patient.abha_id
-              }
-            ],
+            id: patientId,
+            identifier: patient.abha_id
+              ? [{ system: "https://healthid.ndhm.gov.in", value: patient.abha_id }]
+              : undefined,
             name: [{ text: patient.full_name }],
-            gender: patient.gender?.toLowerCase(),
-            telecom: [{ system: "phone", value: patient.phone }]
+            gender: patient.gender?.toLowerCase() || undefined,
+            telecom: patient.phone ? [{ system: "phone", value: patient.phone }] : undefined
           }
         },
         {

@@ -139,7 +139,7 @@ export default function DoctorDashboard({
     const activeMedsStr = (selected.scannedDoc?.medications || []).map(m => `${m.name} ${m.dosage}`).join(', ') || 'None extracted';
 
     const rxText = `=====================================================
-AIIA GOVERNMENT OPD PHYSICIAN PRESCRIPTION SUMMARY
+MEDIKIOSK PROTOTYPE - PHYSICIAN SUMMARY
 Encounter ID: ${selected.id} | Session #${opdSessionNumber} | Date: ${new Date().toLocaleDateString()}
 -----------------------------------------------------
 PATIENT DETAILS:
@@ -167,7 +167,7 @@ Triage Risk Score: ${selected.triage?.riskPercentage ?? 0}%
 PHYSICIAN CONSULTATION NOTES & DIAGNOSIS:
 ${notesToUse}
 
-Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
+Status: SIGNED OFF BY OPD PHYSICIAN
 =====================================================`;
 
     const blob = new Blob([rxText], { type: 'text/plain' });
@@ -441,10 +441,10 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
                     <div className="flex items-center gap-2">
                       <h3 className="font-extrabold text-lg text-[#142618]">{selected.patient?.full_name || 'Patient Name'}</h3>
                       <span className="text-xs text-[#4E6552]">
-                        {selected.patient?.gender || 'M'}, {selected.patient?.age || '52'} Yrs
+                        {selected.patient?.gender || 'Gender not given'}, {selected.patient?.age ? `${selected.patient.age} Yrs` : 'age not given'}
                       </span>
                     </div>
-                    <p className="text-xs text-[#4E6552] font-mono">ABHA: {selected.patient?.abha_id || '91-8840-2910-4491'} | Encounter: {selected.id}</p>
+                    <p className="text-xs text-[#4E6552] font-mono">ABHA: {selected.patient?.abha_id || 'Not linked'} | Encounter: {selected.id}</p>
                   </div>
                 </div>
 

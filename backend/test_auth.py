@@ -42,6 +42,11 @@ assert client.put("/api/encounters/nope/approve", headers=auth).status_code == 4
 saved_id = client.get("/api/encounters", headers=auth).get_json()[0]["encounter_id"]
 assert client.put(f"/api/encounters/{saved_id}/approve", headers=auth).status_code == 200
 
+# A visit sent without an identity must not be given someone else's.
+client.post("/api/encounters", json={"patient": {}})
+saved = client.get("/api/encounters", headers=auth).get_json()[-1]
+assert saved["abha_id"] == "" and saved["patient"] == {}
+
 # Another website gets no permission to read responses.
 res = client.get("/api/health", headers={"Origin": "https://evil.example"})
 assert "Access-Control-Allow-Origin" not in res.headers

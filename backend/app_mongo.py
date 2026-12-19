@@ -250,11 +250,11 @@ def mongo_patients():
     if request.method == 'POST':
         data = req_json or request.form or {}
         doc = create_patient_document(
-            data.get("abha_id", "91-8840-2910-4491"),
-            data.get("full_name", "Rajesh Verma"),
-            data.get("age", 52),
-            data.get("gender", "Male"),
-            data.get("phone", "9876543210"),
+            data.get("abha_id", ""),
+            data.get("full_name", "Unnamed patient"),
+            data.get("age"),
+            data.get("gender", ""),
+            data.get("phone", ""),
             data.get("preferred_language", "en")
         )
         if IS_MONGO_ONLINE:
@@ -388,7 +388,7 @@ def abdm_enroll_mobile():
 def abdm_address_suggestions():
     """Section 3.0 Step 6a: Get suggested custom ABHA addresses."""
     txn_id = request.args.get("txnId", "")
-    name = request.args.get("name", "Rajesh Verma")
+    name = request.args.get("name", "")
     result = abdm_client.get_address_suggestions(txn_id, name)
     return jsonify(result), 200
 
@@ -482,8 +482,8 @@ def create_encounter():
     fhir_payload = data.get("fhirPayload", {})
 
     doc = create_encounter_document(
-        patient_info.get("abha_id", "91-8840-2910-4491"),
-        patient_info.get("abha_id", "91-8840-2910-4491"),
+        patient_info.get("abha_id", ""),
+        patient_info.get("abha_id", ""),
         data.get("careMode", "allopathy"),
         data.get("symptomCategory", "Routine Checkup"),
         answers,

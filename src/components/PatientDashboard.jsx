@@ -32,17 +32,17 @@ export default function PatientDashboard({
 
   // Default demo patient profile if queue is empty
   const patientProfile = {
-    full_name: currentUser?.name || currentUser?.full_name || selectedEncounter?.patient?.full_name || 'Rajesh Verma',
-    abha_id: currentUser?.abha_id || selectedEncounter?.patient?.abha_id || '91-8840-2910-4491',
-    age: currentUser?.age || selectedEncounter?.patient?.age || 52,
-    gender: currentUser?.gender || selectedEncounter?.patient?.gender || 'Male',
-    phone: currentUser?.phone || selectedEncounter?.patient?.phone || '+91 98765 43210',
-    blood_group: currentUser?.blood_group || selectedEncounter?.patient?.blood_group || 'O+',
+    full_name: currentUser?.name || currentUser?.full_name || selectedEncounter?.patient?.full_name || 'Patient',
+    abha_id: currentUser?.abha_id || selectedEncounter?.patient?.abha_id || '',
+    age: currentUser?.age || selectedEncounter?.patient?.age || '',
+    gender: currentUser?.gender || selectedEncounter?.patient?.gender || '',
+    phone: currentUser?.phone || selectedEncounter?.patient?.phone || '',
+    blood_group: currentUser?.blood_group || selectedEncounter?.patient?.blood_group || '',
     careMode
   };
 
   const patientEncounters = encounterQueue.filter(
-    e => e.patient?.abha_id === patientProfile.abha_id || e.patient?.full_name === patientProfile.full_name
+    e => (patientProfile.abha_id && e.patient?.abha_id === patientProfile.abha_id) || e.patient?.full_name === patientProfile.full_name
   );
 
   const activeEnc = selectedEncounter || patientEncounters[0];
@@ -55,7 +55,7 @@ export default function PatientDashboard({
     const medsStr = (enc.scannedDoc?.medications || []).map(m => `${m.name} ${m.dosage}`).join(', ') || 'None';
 
     const recordText = isAyush ? `=====================================================
-ALL INDIA INSTITUTE OF AYURVEDA (AIIA) - AYURVEDA PHR RECORD
+MEDIKIOSK PROTOTYPE - AYURVEDA PHR RECORD
 -----------------------------------------------------
 PATIENT IDENTIFICATION:
 Full Name: ${enc.patient?.full_name || patientProfile.full_name}
@@ -90,9 +90,9 @@ Prescribed Formulations: ${medsStr}
 VAIDYA CONSULTATION & PATHYA-APATHYA ADVICE:
 ${enc.doctor_notes || 'Patient evaluated following 5-Step Ayurveda Protocol. Prescribed Deepana-Pachana, Shamana herbal formulations & Sattvic Ahara.'}
 
-Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY VAIDYA DOCTOR' : 'IN AYURVEDA OPD QUEUE'}
+Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'SIGNED OFF BY VAIDYA DOCTOR' : 'IN AYURVEDA OPD QUEUE'}
 =====================================================` : `=====================================================
-AIIA GOVERNMENT HOSPITAL - PATIENT PERSONAL HEALTH RECORD (PHR)
+MEDIKIOSK PROTOTYPE - PATIENT PERSONAL HEALTH RECORD (PHR)
 -----------------------------------------------------
 PATIENT IDENTIFICATION:
 Full Name: ${enc.patient?.full_name || patientProfile.full_name}
@@ -119,7 +119,7 @@ Extracted Medications: ${medsStr}
 PHYSICIAN CONSULTATION NOTES:
 ${enc.doctor_notes || 'Patient evaluated and cleared by OPD physician.'}
 
-Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCTOR' : 'IN OPD QUEUE'}
+Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'SIGNED OFF BY DOCTOR' : 'IN OPD QUEUE'}
 =====================================================`;
 
     const blob = new Blob([recordText], { type: 'text/plain' });
@@ -142,12 +142,9 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-extrabold text-xl text-[#142618]">{patientProfile.full_name}</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#1F7A3D]/10 border border-[#1F7A3D]/30 text-[#1F7A3D] font-mono text-xs font-bold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> ABDM VERIFIED
-              </span>
             </div>
             <p className="text-xs text-[#4E6552] font-mono mt-0.5">
-              ABHA ID: {patientProfile.abha_id} • {patientProfile.gender}, {patientProfile.age} Yrs • Phone: {patientProfile.phone}
+              {[patientProfile.abha_id && `ABHA ID: ${patientProfile.abha_id}`, patientProfile.gender, patientProfile.age && `${patientProfile.age} Yrs`, patientProfile.phone && `Phone: ${patientProfile.phone}`].filter(Boolean).join(' • ')}
             </p>
             {/* Dynamic Treatment System Indicator Badge & Switcher */}
             <div className="mt-2 flex items-center gap-2">
@@ -437,7 +434,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                   <p className="text-[#1D2E20]">Temperature: <span className="text-[#9A6B10] font-bold">{activeEnc.vitals?.temperature_c || 37.0}°C</span></p>
                   <p className="text-[#1D2E20]">Oxygen (SpO2): <span className="text-[#245229] font-bold">{activeEnc.vitals?.spo2_percent || 98}%</span></p>
                   <p className="text-[#1D2E20]">Heart Rate: <span className="text-[#A62139] font-bold">{activeEnc.vitals?.heart_rate_bpm || 72} BPM</span></p>
-                  <p className="text-[#1D2E20]">Triage Risk: <span className="text-[#1F7A3D] font-bold">{activeEnc.triage?.riskPercentage || 15}% ROUTINE</span></p>
+                  <p className="text-[#1D2E20]">Triage Risk: <span className="text-[#1F7A3D] font-bold">{activeEnc.triage?.riskPercentage ?? 0}% {activeEnc.triage?.isRedFlag ? 'RED FLAG' : 'ROUTINE'}</span></p>
                 </div>
               </div>
 

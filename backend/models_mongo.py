@@ -10,7 +10,7 @@ def create_patient_document(abha_id, full_name, age, gender, phone, language="en
     return {
         "abha_id": abha_id,
         "full_name": full_name,
-        "age": int(age) if age else 30,
+        "age": int(age) if age else None,
         "gender": gender,
         "phone": phone,
         "preferred_language": language,

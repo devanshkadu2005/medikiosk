@@ -63,16 +63,7 @@ export default function App() {
   // read currentUser?.abha_id / age / gender / phone / blood_group before a real
   // login overwrites this object. Rohan's minimal {name, role} would leave those
   // undefined for anything that renders before handleLogin runs.
-  const [currentUser, setCurrentUser] = useState({
-    name: 'Rajesh Verma',
-    full_name: 'Rajesh Verma',
-    abha_id: '91-8840-2910-4491',
-    age: 52,
-    gender: 'Male',
-    phone: '9876543210',
-    blood_group: 'O+',
-    role: 'Patient'
-  });
+  const [currentUser, setCurrentUser] = useState({ role: 'Patient' });
   const [language, setLanguage] = useState('en');
   const [isHardwareModalOpen, setIsHardwareModalOpen] = useState(false);
   // Gates the patient journey (spec Step 1: language + audio-guided consent,
@@ -171,11 +162,11 @@ export default function App() {
             id: item.id || item.encounter_id || item._id,
             timestamp: item.timestamp || new Date(item.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             patient: {
-              abha_id: item.patient?.abha_id || item.abha_id || '91-8840-2910-4491',
-              full_name: item.patient?.full_name || item.patient?.name || item.answers?.full_name || 'Rajesh Verma',
-              age: item.patient?.age || item.answers?.age || 40,
-              gender: item.patient?.gender || item.answers?.gender || 'Male',
-              phone: item.patient?.phone || item.answers?.phone || '+91 98765 43210',
+              abha_id: item.patient?.abha_id || item.abha_id || '',
+              full_name: item.patient?.full_name || item.patient?.name || item.answers?.full_name || 'Unnamed patient',
+              age: item.patient?.age || item.answers?.age || '',
+              gender: item.patient?.gender || item.answers?.gender || '',
+              phone: item.patient?.phone || item.answers?.phone || '',
               // Dropped here previously despite being on the persisted patient
               // document — the Module C summary needs this to know which
               // free-text answers are non-English and should be translated
@@ -189,7 +180,13 @@ export default function App() {
             treeAnswers: item.treeAnswers || {},
             aiAnswers: item.aiAnswers || item.answers?.ai_follow_up || {},
             vitals: item.vitals || {},
-            triage: item.triage || {},
+            // The server stores snake_case; without this a reload drops red flags.
+            triage: {
+              ...item.triage,
+              isRedFlag: item.triage?.isRedFlag ?? item.triage?.is_red_flag,
+              riskPercentage: item.triage?.riskPercentage ?? item.triage?.risk_percentage,
+              redFlags: item.triage?.redFlags ?? item.triage?.red_flags
+            },
             fhirPayload: item.fhirPayload,
             scannedDoc: item.scannedDoc || item.scanned_doc,
             scannedDocs: item.scannedDocs || item.scanned_docs || [],
@@ -215,6 +212,12 @@ export default function App() {
   // Handing the kiosk to a patient ends any staff session.
   useEffect(() => {
     if (activeRole === 'patient' && staff) logoutStaff();
+    // Leaving the patient screens ends that patient's visit, so the next one starts blank.
+    if (activeRole !== 'patient') {
+      setCurrentUser({ role: 'Patient' });
+      setPatientOnboarded(false);
+      setOnboardStep('language');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRole]);
 

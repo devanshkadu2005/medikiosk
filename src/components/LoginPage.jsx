@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { User, Stethoscope, ShieldCheck, ArrowRight, Lock, Activity, CheckCircle2, Key, Phone, Sparkles, QrCode } from 'lucide-react';
+import React, { useState } from 'react';
+import { User, Stethoscope, ShieldCheck, ArrowRight, Lock, Activity, Key, Phone, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { patientStore } from '../services/patientStore';
 import { staffLogin } from '../services/api';
@@ -8,18 +8,12 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
   const { t } = useTranslation();
   const [selectedRole, setSelectedRole] = useState(initialRole); // 'patient' | 'doctor' | 'admin'
   const [patientMode, setPatientMode] = useState('login'); // 'login' | 'signup'
-  const [savedPatients, setSavedPatients] = useState([]);
-  const [abhaOrPhone, setAbhaOrPhone] = useState('91-8840-2910-4491');
+  const [abhaOrPhone, setAbhaOrPhone] = useState('');
   const [docId, setDocId] = useState('DOC-AIIA-48291');
   const [docSpecialty, setDocSpecialty] = useState('ayush'); // 'allopathy' | 'ayush'
   const [patientCareMode, setPatientCareMode] = useState('ayush'); // 'ayush' | 'allopathy'
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
-
-  // Load saved patient accounts on mount
-  useEffect(() => {
-    setSavedPatients(patientStore.getPatients());
-  }, []);
 
   // Sign Up Form State for Fake ABHA Creation
   const [signUpForm, setSignUpForm] = useState({
@@ -49,15 +43,14 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
           name: signUpForm.fullName || 'New Patient',
           full_name: signUpForm.fullName || 'New Patient',
           abha_id: fakeAbhaId,
-          age: parseInt(signUpForm.age || '35', 10),
-          gender: signUpForm.gender || 'Male',
-          phone: signUpForm.phone || '9876543210',
-          aadhaar_last4: signUpForm.aadhaar.slice(-4) || '4829',
+          age: parseInt(signUpForm.age, 10) || '',
+          gender: signUpForm.gender,
+          phone: signUpForm.phone,
+          aadhaar_last4: signUpForm.aadhaar.slice(-4),
           careMode: patientCareMode,
           role: 'Patient'
         };
         patientStore.savePatient(patientRecord);
-        setSavedPatients(patientStore.getPatients());
         alert(`🎉 ABHA Account Created Successfully!\n\nYour ABHA ID: ${fakeAbhaId}\nPatient Name: ${patientRecord.name}\nTreatment System: ${patientCareMode === 'ayush' ? '🌿 Ayurveda OPD' : '🩺 Allopathic OPD'}\n\nPlease save your ABHA ID or Mobile Number. You can use it to log in again anytime!`);
         onLogin('patient', patientRecord);
       } else {
@@ -71,14 +64,11 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
             name: abhaOrPhone.includes('91-') ? 'Patient User' : abhaOrPhone,
             full_name: abhaOrPhone.includes('91-') ? 'Patient User' : abhaOrPhone,
             abha_id: generatedAbha,
-            phone: isPhone ? abhaOrPhone : '9876543210',
-            age: 35,
-            gender: 'Male',
+            phone: isPhone ? abhaOrPhone : '',
             careMode: patientCareMode,
             role: 'Patient'
           };
           patientStore.savePatient(newRecord);
-          setSavedPatients(patientStore.getPatients());
           onLogin('patient', newRecord);
         }
       }
@@ -237,40 +227,6 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
                       />
                     </div>
                   </div>
-
-                  {savedPatients.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      <span className="text-[10px] font-bold text-[#526857] uppercase tracking-wider block">
-                        Select Saved ABHA Account:
-                      </span>
-                      <div className="flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1">
-                        {savedPatients.map((p) => (
-                          <button
-                            type="button"
-                            key={p.abha_id}
-                            onClick={() => {
-                              setAbhaOrPhone(p.abha_id);
-                              onLogin('patient', { ...p, role: 'Patient' });
-                            }}
-                            className={`p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                              abhaOrPhone === p.abha_id
-                                ? 'bg-[#59C749]/20 border-[#4EBD3E] text-[#1F7A3D] font-bold'
-                                : 'bg-[#FFFDF1] border-[#F7F4E1] text-[#33473A] hover:border-[#EFEAD5]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <QrCode className="w-3.5 h-3.5 text-[#245229] shrink-0" />
-                              <div>
-                                <span className="font-bold text-xs block text-[#142618]">{p.name || p.full_name}</span>
-                                <span className="text-[10px] font-mono text-[#1F7A3D]">{p.abha_id}</span>
-                              </div>
-                            </div>
-                            <span className="text-[10px] text-[#4E6552] font-mono">{p.age} Yrs | {p.gender}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -280,7 +236,6 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
                     <span className="font-bold flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" /> Instant ABHA Health ID Generator
                     </span>
-                    <span className="font-mono text-[10px] bg-[#59C749]/20 px-2 py-0.5 rounded border border-[#59C749]/40">ABDM Compliant</span>
                   </div>
 
                   <div>
@@ -477,7 +432,6 @@ export default function LoginPage({ onLogin, language = 'hi', initialRole = 'pat
 
           <div className="pt-4 border-t border-[#F7F4E1] text-[11px] text-[#526857] flex items-center justify-between">
             <span>{t('app.title')}</span>
-            <span className="flex items-center gap-1 text-[#1F7A3D] font-mono"><CheckCircle2 className="w-3.5 h-3.5" /> ABDM Compliant</span>
           </div>
         </div>
       </div>
