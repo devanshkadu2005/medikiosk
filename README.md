@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 1. The patient picks a language, accepts the consent screen and picks a track.
-2. They identify themselves with an ABHA health ID, or continue as the built-in demo patient.
+2. They enter their name, or sign up for an ABHA health ID.
 3. They describe the complaint, mark the body area, rate the pain and answer follow-up questions.
 4. They can scan a prescription or lab report; medicines and diagnoses are pulled out of the text.
 5. They submit. The doctor, after signing in, sees the visit and signs it off.
