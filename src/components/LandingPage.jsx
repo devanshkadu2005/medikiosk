@@ -132,7 +132,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
           </div>
 
           {/* ----------------------------------------------------------- */}
-          {/* REALISTIC CLINICAL PLATFORM PREVIEW (NOT VIBECODED)         */}
+          {/* REALISTIC CLINICAL PLATFORM PREVIEW */}
           {/* ----------------------------------------------------------- */}
           <div id="preview" className="rounded-2xl bg-white border border-[#E2DCBE] shadow-sm overflow-hidden">
             <div className="p-4 bg-[#F5F1DC]/60 border-b border-[#E2DCBE] flex flex-wrap items-center justify-between gap-3 text-xs">

@@ -4,7 +4,10 @@ import os
 # Add backend directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import app
+# Point at a closed port so a test run never writes into a real local database.
+os.environ['MONGO_URI'] = 'mongodb://127.0.0.1:1/medikiosk_test'
+
+from app_mongo import app
 from abdm_service import abdm_client
 
 def test_abdm_suite():
