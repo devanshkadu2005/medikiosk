@@ -568,7 +568,7 @@ class OCREngine {
     highlights.push({
       type: 'ALERT',
       title: 'Past History vs Current Chief Complaint',
-      detail: `Past History (From Prescription): [${pastHistoryStr}] | Today's OPD Complaint: [${currentComplaint} at ${answers?.site || 'body zone'}, Severity ${answers?.severity || 2}/10]`
+      detail: `Past History (From Prescription): [${pastHistoryStr}] | Today's OPD Complaint: [${currentComplaint} at ${answers?.site || 'body zone'}, Severity ${answers?.severity ?? 0}/10]`
     });
 
     if (vitals.spo2_percent < 90) {
