@@ -5,6 +5,7 @@ import {
   Sparkles, Pill, AlertCircle, ShieldAlert, FileSearch, ArrowRight, Printer, Filter, UserX, Power, GitCompare, Eye, Loader2, Wand2
 } from 'lucide-react';
 import { ocrEngine } from '../services/ocrEngine';
+import { staffFetch } from '../services/api';
 
 export default function DoctorDashboard({ 
   encounterQueue = [], 
@@ -105,13 +106,15 @@ export default function DoctorDashboard({
     if (!selected) return;
 
     try {
-      await fetch(`http://localhost:5000/api/mongo/encounters/${selected.id}/approve`, {
+      const res = await staffFetch(`/api/mongo/encounters/${selected.id}/approve`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ doctor_notes: doctorNotes })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
     } catch (err) {
-      console.warn('Sign-off MongoDB sync warning:', err);
+      alert(`Sign-off was not saved (${err.message}). Log in again and retry.`);
+      return;
     }
 
     selected.status = 'COMPLETED_SIGNED_OFF';
@@ -153,13 +156,13 @@ TODAY'S OPD CHIEF COMPLAINT:
 Category: ${selected.symptomCategory || 'Routine Checkup'}
 Location: ${selected.answers?.site || 'General'}
 Discomfort Feeling: ${selected.answers?.character || 'Routine Evaluation'}
-Pain Scale: ${selected.answers?.severity || 1}/10
+Pain Scale: ${selected.answers?.severity ?? 0}/10
 
 CLINICAL VITALS TELEMETRY:
 Temperature: ${selected.vitals?.temperature_c || 37.0}°C
 SpO2 Oxygen: ${selected.vitals?.spo2_percent || 98}%
 Heart Rate: ${selected.vitals?.heart_rate_bpm || 72} BPM
-Triage Risk Score: ${selected.triage?.riskPercentage || 15}%
+Triage Risk Score: ${selected.triage?.riskPercentage ?? 0}%
 
 PHYSICIAN CONSULTATION NOTES & DIAGNOSIS:
 ${notesToUse}
@@ -198,7 +201,7 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
     setSummaryLoading(true);
     setSummaryError('');
     try {
-      const res = await fetch('http://localhost:5000/api/ai/summarize-encounter', {
+      const res = await staffFetch('/api/ai/summarize-encounter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -553,7 +556,7 @@ Status: OFFICIALLY SIGNED OFF BY OPD PHYSICIAN
                       </div>
                       <div>
                         <span className="text-[#526857] block text-[10px]">Pain Rating & SpO2:</span>
-                        <span className="text-[#9A6B10] font-bold">{selected.answers?.severity || 1}/10 Pain</span> | <span className="text-[#245229] font-bold">SpO2 {selected.vitals?.spo2_percent || 98}%</span>
+                        <span className="text-[#9A6B10] font-bold">{selected.answers?.severity ?? 0}/10 Pain</span> | <span className="text-[#245229] font-bold">SpO2 {selected.vitals?.spo2_percent || 98}%</span>
                       </div>
                     </div>
                   </div>

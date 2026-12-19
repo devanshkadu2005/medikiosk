@@ -9,7 +9,8 @@ export default function Header({
   currentVitals,
   openHardwareModal,
   onOpenLogin,
-  onNavigate
+  onNavigate,
+  onLogout
 }) {
   const languages = [
     { code: 'en', name: 'English' },
@@ -149,6 +150,15 @@ export default function Header({
           >
             <User className="w-3.5 h-3.5 text-[#59C749]" />
             <span>Patient Intake</span>
+          </button>
+        )}
+
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            className="px-3 py-1.5 bg-[#F7F4E1] hover:bg-[#EFEAD5] text-[#1D2E20] text-xs font-semibold rounded-lg border border-[#EFEAD5] transition-colors"
+          >
+            Log out
           </button>
         )}
 

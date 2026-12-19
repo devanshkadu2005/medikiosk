@@ -2,17 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { User, Stethoscope, ShieldCheck, ArrowRight, Lock, Activity, CheckCircle2, Key, Phone, Sparkles, QrCode } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { patientStore } from '../services/patientStore';
+import { staffLogin } from '../services/api';
 
-export default function LoginPage({ onLogin, language = 'hi' }) {
+export default function LoginPage({ onLogin, language = 'hi', initialRole = 'patient' }) {
   const { t } = useTranslation();
-  const [selectedRole, setSelectedRole] = useState('patient'); // 'patient' | 'doctor' | 'admin'
+  const [selectedRole, setSelectedRole] = useState(initialRole); // 'patient' | 'doctor' | 'admin'
   const [patientMode, setPatientMode] = useState('login'); // 'login' | 'signup'
   const [savedPatients, setSavedPatients] = useState([]);
   const [abhaOrPhone, setAbhaOrPhone] = useState('91-8840-2910-4491');
   const [docId, setDocId] = useState('DOC-AIIA-48291');
   const [docSpecialty, setDocSpecialty] = useState('ayush'); // 'allopathy' | 'ayush'
   const [patientCareMode, setPatientCareMode] = useState('ayush'); // 'ayush' | 'allopathy'
-  const [adminPass, setAdminPass] = useState('admin123');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
 
   // Load saved patient accounts on mount
   useEffect(() => {
@@ -27,6 +29,16 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
     gender: 'Male',
     aadhaar: ''
   });
+
+  const signInStaff = async (role, user) => {
+    setLoginError('');
+    try {
+      await staffLogin(role, password, user);
+      onLogin(role, user);
+    } catch (err) {
+      setLoginError(err.message);
+    }
+  };
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
@@ -72,14 +84,14 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
       }
     } else if (selectedRole === 'doctor') {
       const isAyush = docSpecialty === 'ayush';
-      onLogin('doctor', {
+      signInStaff('doctor', {
         name: isAyush ? 'Vaidya Suresh Sharma' : 'Dr. R. K. Sharma',
         doc_id: docId || (isAyush ? 'DOC-AYUSH-8821' : 'DOC-AIIA-48291'),
         specialty: docSpecialty,
         role: isAyush ? 'Ayurveda Vaidya' : 'Allopathic OPD Physician'
       });
     } else if (selectedRole === 'admin') {
-      onLogin('admin', { name: 'Hospital System Administrator', role: 'System Admin' });
+      signInStaff('admin', { name: 'Hospital System Administrator', role: 'System Admin' });
     }
   };
 
@@ -429,7 +441,7 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                 </div>
               )}
 
-              {selectedRole === 'admin' && (
+              {selectedRole !== 'patient' && (
                 <div className="space-y-1.5">
                   <label className="text-[#33473A] font-bold block">
                     {t('login.passwordLabel')}
@@ -438,14 +450,18 @@ export default function LoginPage({ onLogin, language = 'hi' }) {
                     <Key className="w-4 h-4 text-[#526857] absolute left-3 top-3" />
                     <input
                       type="password"
-                      value={adminPass}
-                      onChange={(e) => setAdminPass(e.target.value)}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       placeholder={t('login.passwordPlaceholder')}
                       className="w-full bg-[#FFFDF1] border border-[#F7F4E1] rounded-xl pl-9 pr-3 py-2.5 text-[#142618] font-mono focus:outline-none focus:border-[#59C749]"
                       required
                     />
                   </div>
                 </div>
+              )}
+
+              {selectedRole !== 'patient' && loginError && (
+                <p role="alert" className="text-xs font-bold text-[#A62139]">{loginError}</p>
               )}
 
               <button

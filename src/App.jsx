@@ -9,6 +9,7 @@ import AdminDashboard from './components/AdminDashboard';
 import HardwareSimulator from './components/HardwareSimulator';
 import { hardwareAdapter } from './services/hardwareAdapter';
 import { speak } from './services/speech';
+import { clearStaff, getStaff, staffFetch } from './services/api';
 import { useTranslation } from 'react-i18next';
 
 // URL Path to Role Resolver
@@ -137,10 +138,29 @@ export default function App() {
   const [encounterQueue, setEncounterQueue] = useState([]);
   const [activeEncounter, setActiveEncounter] = useState(null);
 
+  // Logged-in doctor or admin, or null.
+  const [staff, setStaff] = useState(getStaff);
+
+  // Also empties the queue, so records a doctor loaded are not left in memory
+  // for the next person at the kiosk.
+  const logoutStaff = () => {
+    clearStaff();
+    setStaff(null);
+    setEncounterQueue([]);
+    setActiveEncounter(null);
+  };
+
   const loadEncounterQueue = () => {
-    return fetch('http://localhost:5000/api/encounters')
-      .then(res => res.json())
+    // Patients cannot read the queue; their own new visit is added locally on submit.
+    if (!getStaff()) return Promise.resolve();
+    return staffFetch('/api/encounters')
+      .then(res => {
+        if (res.status === 401) logoutStaff();
+        return res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`));
+      })
       .then(data => {
+        // Staff may have logged out while this was in flight.
+        if (!getStaff()) return;
         if (Array.isArray(data) && data.length > 0) {
           const formatted = data.map(item => ({
             // id/timestamp fallback chains are ours (defensive against a locally
@@ -177,7 +197,8 @@ export default function App() {
             status: item.status || 'QUEUED'
           }));
           setEncounterQueue(formatted);
-          setActiveEncounter(current => current || formatted[0]);
+          // Swap a locally built encounter for the saved one: sign-off needs the server's id.
+          setActiveEncounter(current => formatted.find(e => e.id === current?.id) || formatted[0]);
         } else {
           setEncounterQueue([]);
           setActiveEncounter(null);
@@ -190,6 +211,12 @@ export default function App() {
   useEffect(() => {
     loadEncounterQueue();
   }, []);
+
+  // Handing the kiosk to a patient ends any staff session.
+  useEffect(() => {
+    if (activeRole === 'patient' && staff) logoutStaff();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole]);
 
   // Hardware Subscription
   useEffect(() => {
@@ -211,6 +238,8 @@ export default function App() {
   // actually clear anything) and sends the kiosk back to the language
   // gate, ready clean for whoever approaches it next.
   const resetPatientSession = () => {
+    setEncounterQueue([]);
+    setActiveEncounter(null);
     setCurrentUser({ role: 'Patient' });
     setPatientOnboarded(false);
     setOnboardStep('language');
@@ -218,7 +247,8 @@ export default function App() {
   };
 
   const handleLogin = (role, userDetails) => {
-    setCurrentUser(userDetails);
+    if (role === 'patient') setCurrentUser(userDetails);
+    else setStaff(getStaff());
     // Rohan's navigateTo() updates the URL (pushState) as well as activeRole, which
     // setActiveRole alone did not — needed for the address bar and back/forward to
     // stay correct. His version dropped loadEncounterQueue() for doctor/admin,
@@ -269,6 +299,10 @@ export default function App() {
     loadEncounterQueue();
   };
 
+  const isStaffPage = activeRole === 'doctor' || activeRole === 'admin';
+  // The backend enforces access; this only decides which screen to show.
+  const needsLogin = isStaffPage && staff?.role !== activeRole;
+
   return (
     <>
       {activeRole === 'landing' ? (
@@ -281,9 +315,10 @@ export default function App() {
         <div className="min-h-screen bg-[#FFFDF1] text-[#142618] font-sans selection:bg-[#59C749] selection:text-[#142618] flex flex-col">
           {/* Header Navigation */}
           <Header
-            activeRole={activeRole}
+            activeRole={needsLogin ? 'login' : activeRole}
             setActiveRole={setActiveRole}
-            currentUser={currentUser}
+            currentUser={isStaffPage ? staff?.user : currentUser}
+            onLogout={isStaffPage && !needsLogin ? () => { logoutStaff(); navigateTo('/', 'landing'); } : null}
             language={language}
             setLanguage={setLanguage}
             connectionState={connectionState}
@@ -296,8 +331,8 @@ export default function App() {
 
           {/* Main Content Router View */}
           <main className="flex-1 pb-12 pt-4">
-            {activeRole === 'login' ? (
-              <LoginPage onLogin={handleLogin} language={language} />
+            {activeRole === 'login' || needsLogin ? (
+              <LoginPage key={activeRole} initialRole={needsLogin ? activeRole : 'patient'} onLogin={handleLogin} language={language} />
             ) : activeRole === 'patient' ? (
           !patientOnboarded ? (
             onboardStep === 'language' ? (
@@ -450,7 +485,7 @@ export default function App() {
             setIsDoctorAvailable={setIsDoctorAvailable}
             opdSessionNumber={opdSessionNumber}
             setOpdSessionNumber={setOpdSessionNumber}
-            currentUser={currentUser}
+            currentUser={staff?.user}
           />
         ) : (
           <AdminDashboard

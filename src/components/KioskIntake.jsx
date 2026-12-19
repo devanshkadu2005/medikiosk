@@ -6,7 +6,6 @@ import {
   Stethoscope, Shield, Phone, Calendar
 } from 'lucide-react';
 import { SYMPTOM_CATEGORIES, SOCRATES_QUESTIONS, AYUSH_QUESTIONS, clinicalEngine } from '../services/clinicalEngine';
-import { SAMPLE_OCR_TEMPLATES, ocrEngine } from '../services/ocrEngine';
 import VisualBodyMap from './VisualBodyMap';
 import VisualPainScale from './VisualPainScale';
 import VisualVitalsGauges from './VisualVitalsGauges';
@@ -18,6 +17,7 @@ import { decisionTreeEngine } from '../services/decisionTreeEngine';
 import { patientStore } from '../services/patientStore';
 import { speak, LANG_TAGS } from '../services/speech';
 import { useTranslation } from 'react-i18next';
+import { API_URL } from '../services/api';
 
 // Per-track visit-type categories — single source of truth for both the primary
 // category grid below (its selection also feeds AIQuestionPanel's `module` prop)
@@ -197,7 +197,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
   const [aiSpeechPrompt, setAiSpeechPrompt] = useState(t('kiosk.welcomePrompt'));
 
   // Document OCR State
-  const [scannedDoc, setScannedDoc] = useState(SAMPLE_OCR_TEMPLATES[0].extracted);
+  const [scannedDoc, setScannedDoc] = useState(null); // set only by a real scan
   // Module B: "automatically dates and orders documents into a coherent
   // medical timeline for the physician" — a patient can bring more than one
   // prior document (an old prescription AND a lab report, say). scannedDoc
@@ -296,8 +296,8 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       const isAadhaar = signupMethod === 'aadhaar';
       const res = await fetch(
         isAadhaar
-          ? 'http://localhost:5000/api/abdm/enroll/request-otp'
-          : 'http://localhost:5000/api/abdm/login/request-otp',
+          ? `${API_URL}/api/abdm/enroll/request-otp`
+          : `${API_URL}/api/abdm/login/request-otp`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -360,8 +360,8 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
       const isAadhaar = signupMethod === 'aadhaar';
       const res = await fetch(
         isAadhaar
-          ? 'http://localhost:5000/api/abdm/enroll/verify-otp'
-          : 'http://localhost:5000/api/abdm/enroll/mobile',
+          ? `${API_URL}/api/abdm/enroll/verify-otp`
+          : `${API_URL}/api/abdm/enroll/mobile`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -464,7 +464,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
           const { blobToBhashiniWav, blobToBase64 } = await import('../services/wavEncoder');
           const wavBlob = await blobToBhashiniWav(blob);
           const audioContent = await blobToBase64(wavBlob);
-          const res = await fetch('http://localhost:5000/api/bhashini/asr', {
+          const res = await fetch(`${API_URL}/api/bhashini/asr`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ audioContent, language, audioFormat: 'wav', samplingRate: 16000 })
@@ -621,7 +621,7 @@ export default function KioskIntake({ currentVitals, onEncounterSubmit, language
     };
 
     try {
-      await fetch('http://localhost:5000/api/encounters', {
+      await fetch(`${API_URL}/api/encounters`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(encounterRecord)

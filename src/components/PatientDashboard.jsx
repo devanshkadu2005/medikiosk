@@ -13,7 +13,7 @@ export default function PatientDashboard({
   language = 'hi',
   currentUser
 }) {
-  const [selectedEncounter, setSelectedEncounter] = useState(encounterQueue[0] || null);
+  const [selectedEncounter, setSelectedEncounter] = useState(null);
 
   // Mayank's branch forked before Palak's refactor and kept the OLD pattern: an
   // inline decision-tree modal rendered directly here, with its own "Describe
@@ -45,7 +45,7 @@ export default function PatientDashboard({
     e => e.patient?.abha_id === patientProfile.abha_id || e.patient?.full_name === patientProfile.full_name
   );
 
-  const activeEnc = selectedEncounter || patientEncounters[0] || encounterQueue[0];
+  const activeEnc = selectedEncounter || patientEncounters[0];
 
   const downloadPatientRecord = (enc) => {
     if (!enc) return;
@@ -78,7 +78,7 @@ Visit Category: ${enc.symptomCategory || 'Ayurveda Wellness & Chikitsa'}
 Assigned Physician: Vaidya Suresh Sharma, BAMS, MD (Ayurveda)
 
 NADI & TELEMETRY PARAMETERS:
-Nadi Spandana (Pulse): ${enc.vitals?.heart_rate_bpm || currentVitals.heart_rate_bpm} BPM (Vata-Pitta Sarpa Gati)
+Nadi Spandana (Pulse): ${enc.vitals?.heart_rate_bpm || currentVitals.heart_rate_bpm} BPM
 Prana Vayu (SpO2): ${enc.vitals?.spo2_percent || currentVitals.spo2_percent}%
 Deha Tapamana (Temp): ${enc.vitals?.temperature_c || currentVitals.temperature_c}°C
 
@@ -248,7 +248,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
               {careMode === 'ayush' ? (
                 <div className="flex justify-between border-t border-[#F7F4E1]/80 pt-2">
                   <span className="text-[#526857]">Prakriti / Tridosha:</span>
-                  <span className="text-[#1F7A3D] font-bold">Vata-Pitta Pradhana</span>
+                  <span className="text-[#1F7A3D] font-bold">{activeEnc?.answers?.prakriti || 'Not assessed'}</span>
                 </div>
               ) : (
                 <div className="flex justify-between">
@@ -429,7 +429,7 @@ Status: ${enc.status === 'COMPLETED_SIGNED_OFF' ? 'OFFICIALLY SIGNED OFF BY DOCT
                   <p className="text-[#1D2E20]">Category: <span className="text-[#1F7A3D] font-bold">{activeEnc.symptomCategory}</span></p>
                   <p className="text-[#1D2E20]">Location: <span className="text-[#142618]">{activeEnc.answers?.site || 'General'}</span></p>
                   <p className="text-[#1D2E20]">Discomfort: <span className="text-[#142618]">{activeEnc.answers?.character || 'Routine Evaluation'}</span></p>
-                  <p className="text-[#1D2E20]">Pain Scale: <span className="text-[#9A6B10] font-bold">{activeEnc.answers?.severity || 1}/10</span></p>
+                  <p className="text-[#1D2E20]">Pain Scale: <span className="text-[#9A6B10] font-bold">{activeEnc.answers?.severity ?? 0}/10</span></p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] space-y-2 font-mono">

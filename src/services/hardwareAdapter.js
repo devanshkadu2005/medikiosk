@@ -1,3 +1,4 @@
+import { API_URL } from './api';
 /**
  * MediKiosk Hardware Abstraction Layer (HAL)
  * 
@@ -131,7 +132,7 @@ class HardwareAdapter {
   }
 
   // 3. Connect via Local REST Service (e.g. http://localhost:5000/api/vitals)
-  startLocalRestServicePolling(endpointUrl = 'http://localhost:5000/api/vitals', intervalMs = 2000) {
+  startLocalRestServicePolling(endpointUrl = `${API_URL}/api/vitals`, intervalMs = 2000) {
     this.stopPolling();
     this.setConnectionState('connecting', 'rest');
 

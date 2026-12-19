@@ -14,6 +14,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
   const [ocrProgress, setOcrProgress] = useState(0);
   const [capturedImage, setCapturedImage] = useState(null);
   const [activePreset, setActivePreset] = useState(SAMPLE_OCR_TEMPLATES[0]);
+  const [scanFailed, setScanFailed] = useState(false);
   const [manualText, setManualText] = useState('');
   const [isEditingText, setIsEditingText] = useState(false);
 
@@ -66,6 +67,12 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
     };
   }, [scanMode, capturedImage]);
 
+  // A failed read gives null: tell the patient, and attach nothing to the record.
+  const deliverScan = (data) => {
+    setScanFailed(!data);
+    if (data) onDocScan(data);
+  };
+
   // Capture Live Snapshot from Video Stream
   const handleCaptureSnapshot = async () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -94,7 +101,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
       setOcrProgress(10);
       const data = await ocrEngine.processDocumentImage(dataUrl, null, (prog) => setOcrProgress(prog));
       if (data?.rawText) setManualText(data.rawText);
-      onDocScan(data);
+      deliverScan(data);
     } catch (err) {
       console.error("Camera scan error:", err);
     } finally {
@@ -119,7 +126,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
           try {
             const data = await ocrEngine.processDocumentImage(file, null, (prog) => setOcrProgress(prog));
             if (data?.rawText) setManualText(data.rawText);
-            onDocScan(data);
+            deliverScan(data);
           } finally {
             setIsScanning(false);
             setOcrProgress(100);
@@ -131,7 +138,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
         setCapturedImage(null);
         const data = await ocrEngine.processDocumentImage(file, null, (prog) => setOcrProgress(prog));
         if (data?.rawText) setManualText(data.rawText);
-        onDocScan(data);
+        deliverScan(data);
       }
     } catch (err) {
       console.error("File upload OCR error:", err);
@@ -150,7 +157,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
       setOcrProgress(50);
       const data = await ocrEngine.processDocumentImage(null, preset.id);
       if (data?.rawText) setManualText(data.rawText);
-      onDocScan(data);
+      deliverScan(data);
     } catch (err) {
       console.error("Preset scan error:", err);
     } finally {
@@ -165,7 +172,7 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
     try {
       setIsScanning(true);
       const data = ocrEngine.transformRawTextToEntities(manualText);
-      onDocScan(data);
+      deliverScan(data);
     } finally {
       setIsScanning(false);
       setOcrProgress(100);
@@ -179,6 +186,12 @@ export default function VisualDocumentScanner({ scannedDoc, onDocScan, language 
 
   return (
     <div className="bg-[#FFFDF1] border border-[#F7F4E1] rounded-2xl p-5 shadow-2xl space-y-6">
+      {scanFailed && (
+        <p role="alert" className="text-xs font-bold text-[#A62139]">
+          Could not read that document. Try again, or type the text in by hand.
+        </p>
+      )}
+
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F7F4E1] pb-3">
         <div className="flex items-center gap-2">

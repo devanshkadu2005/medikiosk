@@ -4,6 +4,7 @@
  * synthesizes Past Medical History vs Current Chief Complaint.
  */
 import { createWorker } from 'tesseract.js';
+import { API_URL } from './api';
 
 export const SAMPLE_OCR_TEMPLATES = [
   {
@@ -380,7 +381,7 @@ class OCREngine {
             name: drugName.charAt(0).toUpperCase() + drugName.slice(1),
             dosage: match[2] || 'Standard Dose',
             frequency: match[3] || 'As directed',
-            duration: match[4] || '5 days',
+            duration: match[4] || 'Not specified',
             status: 'ACTIVE',
             class: brandMap[drugKey] || 'Extracted Prescription Med'
           });
@@ -402,7 +403,7 @@ class OCREngine {
             name: drugName.charAt(0).toUpperCase() + drugName.slice(1),
             dosage: `${match[2]}mg`,
             frequency: match[3],
-            duration: match[4] || '5 days',
+            duration: match[4] || 'Not specified',
             status: 'ACTIVE',
             class: brandMap[drugKey] || 'Written Prescription Med'
           });
@@ -495,7 +496,7 @@ class OCREngine {
       try {
         let response;
         if (typeof fileOrBlob === 'string' && fileOrBlob.startsWith('data:')) {
-          response = await fetch('http://localhost:5000/api/ocr/scan', {
+          response = await fetch(`${API_URL}/api/ocr/scan`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ image_base64: fileOrBlob })
@@ -503,7 +504,7 @@ class OCREngine {
         } else if (fileOrBlob instanceof File || fileOrBlob instanceof Blob) {
           const formData = new FormData();
           formData.append('file', fileOrBlob);
-          response = await fetch('http://localhost:5000/api/ocr/scan', {
+          response = await fetch(`${API_URL}/api/ocr/scan`, {
             method: 'POST',
             body: formData
           });
@@ -533,7 +534,7 @@ class OCREngine {
         // local parser only if the backend is unreachable, so the kiosk still works
         // offline - just without the brand corrections.
         try {
-          const res = await fetch('http://localhost:5000/api/ocr/scan', {
+          const res = await fetch(`${API_URL}/api/ocr/scan`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ raw_text: recognizedText })
@@ -552,12 +553,8 @@ class OCREngine {
       }
     }
 
-    // Default fallback digitizing for written note snapshot
-    const fallbackText = `Dr. OPD Notes
-C/O: Written notes & symptoms scanned from prescription
-Rx: Tab Paracetamol 650mg 1-0-1 x 3 days
-Adv: Drink warm water and rest.`;
-    return this.transformRawTextToEntities(fallbackText);
+    // Nothing readable. Never invent a prescription for a real patient.
+    return null;
   }
 
   // Synthesize Unified AI Executive Highlights

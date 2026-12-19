@@ -1,3 +1,4 @@
+import { API_URL } from './api';
 /**
  * Shared Text-to-Speech helper.
  *
@@ -16,7 +17,7 @@
  * Bhashini above it is the real fix for voice quality.
  */
 
-const BHASHINI_TTS_URL = 'http://localhost:5000/api/bhashini/tts';
+const BHASHINI_TTS_URL = `${API_URL}/api/bhashini/tts`;
 // A patient should never wait long in silence for a voice prompt — if
 // Bhashini hasn't answered by then, the browser fallback speaks instead.
 const BHASHINI_TIMEOUT_MS = 4000;

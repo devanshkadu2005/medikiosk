@@ -3,6 +3,7 @@ import {
   ShieldCheck, Server, Database, Activity, Cpu, Users, FileText, Download, 
   RefreshCw, Power, CheckCircle2, AlertTriangle, Sliders, Settings, HardDrive, Terminal
 } from 'lucide-react';
+import { API_URL } from '../services/api';
 
 export default function AdminDashboard({ 
   encounterQueue = [], 
@@ -24,8 +25,7 @@ export default function AdminDashboard({
 AIIA GOVERNMENT HOSPITAL - ADMIN SYSTEM AUDIT & ANALYTICS REPORT
 Date/Time: ${new Date().toLocaleString()} | OPD Session #${opdSessionNumber}
 -----------------------------------------------------
-DATABASE STATUS: MongoDB connected (mongodb://localhost:27017/medikiosk)
-REST API STATUS: Active (http://localhost:5000/)
+REST API: ${API_URL}/
 
 SUMMARY METRICS:
 Total Patients Registered: ${totalPatients}

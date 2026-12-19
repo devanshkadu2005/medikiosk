@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { API_URL } from '../services/api';
 
-const API_URL = 'http://localhost:5000/api/ai/next-question';
+const QUESTION_URL = `${API_URL}/api/ai/next-question`;
 
 // The opening question is served locally rather than fetched, so the patient has
 // something to answer immediately instead of watching a spinner through Ollama's
@@ -57,7 +58,7 @@ export default function AIQuestionPanel({
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch(QUESTION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
