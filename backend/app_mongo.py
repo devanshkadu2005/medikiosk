@@ -37,7 +37,7 @@ try:
             _line = _line.strip()
             if _line and not _line.startswith("#") and "=" in _line:
                 _k, _v = _line.split("=", 1)
-                os.environ.setdefault(_k.strip(), _v.split("#")[0].strip())
+                os.environ.setdefault(_k.strip(), _v.split(" #")[0].strip())
 except Exception:
     pass
 
@@ -104,21 +104,24 @@ def gemini_read_document(image_bytes, mime_type="image/jpeg"):
 
 from models_mongo import create_patient_document, create_encounter_document, create_vitals_telemetry_document
 from ocr_parser import parse_medical_text
-# Module D (Consent, Privacy & ABDM Integration): abdm_service.py was fully
-# built (dual-mode — real NHA Gateway when credentials are set, high-fidelity
-# simulator otherwise) but only ever imported by app.py, the SQLite/SQLAlchemy
-# backend that isn't the one this project actually runs (package.json's
-# dev:backend script points at this file). It sat disconnected from every
-# request the app actually serves. Wired in below.
+# Real NHA gateway when ABDM credentials are set, a local simulator otherwise.
 from abdm_service import abdm_client
 # Module A (Voice): same dual-mode pattern as abdm_service — real Bhashini
 # ULCA pipeline when BHASHINI_USER_ID/BHASHINI_ULCA_API_KEY are set, graceful
 # is_live=False fallback otherwise so the existing browser Web Speech API
 # (src/services/speech.js) keeps working completely undisturbed.
 from bhashini_service import bhashini_client
+# Imported after .env is loaded above: it reads the secret key at import time.
+from auth import login, staff_only
 
 app = Flask(__name__)
-CORS(app)
+# Only the kiosk frontend may read responses; CORS(app) alone allowed any website.
+ALLOWED_ORIGINS = os.environ.get(
+    "MK_ALLOWED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
+).split(",")
+CORS(app, origins=ALLOWED_ORIGINS)
+app.add_url_rule('/api/login', 'login', login, methods=['POST'])
 
 # MongoDB Database Connection Setup
 MONGO_URI = os.environ.get('MONGO_URI', 'mongodb://localhost:27017/medikiosk')
@@ -126,7 +129,7 @@ try:
     mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=2000)
     db = mongo_client.get_database()
     mongo_client.server_info() # Test connection
-    print(f"Connected to MongoDB at {MONGO_URI}")
+    print("Connected to MongoDB")
     IS_MONGO_ONLINE = True
 except Exception as err:
     print(f"MongoDB connection warning ({err}). Operating in Mongo-fallback mode.")
@@ -241,6 +244,7 @@ def mongo_vitals():
 
 @app.route('/api/mongo/patients', methods=['GET', 'POST'])
 @app.route('/api/patients', methods=['GET', 'POST'])
+@staff_only('doctor', 'admin')
 def mongo_patients():
     req_json = request.get_json(silent=True) or {}
     if request.method == 'POST':
@@ -274,10 +278,6 @@ def mongo_patients():
     return jsonify(serialize_mongo(patients)), 200
 
 # --- 3B. ABDM ABHA V3 SERVICES (Module D) ---
-# Ported from app.py verbatim except where noted — abdm_client's own methods
-# are untouched; only the ONE route that persists a patient record
-# (enroll/verify-otp) is adapted from app.py's SQLAlchemy/SQLite call to this
-# file's actual Mongo-or-fallback pattern, matching /api/mongo/patients above.
 
 @app.route('/api/abdm/enroll/request-otp', methods=['POST'])
 def abdm_enroll_request_otp():
@@ -464,49 +464,51 @@ def bhashini_tts():
 
 # --- 4. MONGODB ENCOUNTERS & TRIAGE API ---
 
-@app.route('/api/mongo/encounters', methods=['GET', 'POST'])
-@app.route('/api/encounters', methods=['GET', 'POST'])
-def mongo_encounters():
+@app.route('/api/mongo/encounters', methods=['POST'])
+@app.route('/api/encounters', methods=['POST'])
+def create_encounter():
     req_json = request.get_json(silent=True) or {}
-    if request.method == 'POST':
-        data = req_json or request.form or {}
-        patient_info = data.get("patient", {})
-        answers = data.get("answers", {})
-        # Answers the patient gave to the AI-generated follow-up questions. Merged
-        # into the same answers dict (mirroring how backend/app.py stores them) so
-        # they land on the record rather than being dropped on submit.
-        ai_answers = data.get("aiAnswers", {})
-        if ai_answers:
-            answers = {**answers, "ai_follow_up": ai_answers}
-        vitals = data.get("vitals", {})
-        triage = data.get("triage", {})
-        scanned_doc = data.get("scannedDoc", {})
-        fhir_payload = data.get("fhirPayload", {})
+    data = req_json or request.form or {}
+    patient_info = data.get("patient", {})
+    answers = data.get("answers", {})
+    # Answers the patient gave to the AI-generated follow-up questions. Merged
+    # into the same answers dict so they are saved with the record.
+    ai_answers = data.get("aiAnswers", {})
+    if ai_answers:
+        answers = {**answers, "ai_follow_up": ai_answers}
+    vitals = data.get("vitals", {})
+    triage = data.get("triage", {})
+    scanned_doc = data.get("scannedDoc", {})
+    fhir_payload = data.get("fhirPayload", {})
 
-        doc = create_encounter_document(
-            patient_info.get("abha_id", "91-8840-2910-4491"),
-            patient_info.get("abha_id", "91-8840-2910-4491"),
-            data.get("careMode", "allopathy"),
-            data.get("symptomCategory", "Routine Checkup"),
-            answers,
-            vitals,
-            triage,
-            scanned_doc,
-            fhir_payload,
-            patient_info=patient_info,
-            chief_complaint=data.get("chief_complaint", ""),
-            scanned_docs=data.get("scannedDocs", [])
-        )
+    doc = create_encounter_document(
+        patient_info.get("abha_id", "91-8840-2910-4491"),
+        patient_info.get("abha_id", "91-8840-2910-4491"),
+        data.get("careMode", "allopathy"),
+        data.get("symptomCategory", "Routine Checkup"),
+        answers,
+        vitals,
+        triage,
+        scanned_doc,
+        fhir_payload,
+        patient_info=patient_info,
+        chief_complaint=data.get("chief_complaint", ""),
+        scanned_docs=data.get("scannedDocs", [])
+    )
 
-        if IS_MONGO_ONLINE:
-            res = db.encounters.insert_one(doc)
-            doc["_id"] = str(res.inserted_id)
-        else:
-            doc["_id"] = f"mongo-enc-{len(fallback_db['encounters']) + 1}"
-            fallback_db["encounters"].append(doc)
+    if IS_MONGO_ONLINE:
+        res = db.encounters.insert_one(doc)
+        doc["_id"] = str(res.inserted_id)
+    else:
+        doc["_id"] = f"mongo-enc-{len(fallback_db['encounters']) + 1}"
+        fallback_db["encounters"].append(doc)
 
-        return jsonify({"success": True, "encounter": serialize_mongo(doc)}), 201
+    return jsonify({"success": True, "encounter": serialize_mongo(doc)}), 201
 
+@app.route('/api/mongo/encounters', methods=['GET'])
+@app.route('/api/encounters', methods=['GET'])
+@staff_only('doctor', 'admin')
+def list_encounters():
     if IS_MONGO_ONLINE:
         encounters = list(db.encounters.find().sort("triage.risk_percentage", -1))
     else:
@@ -516,13 +518,15 @@ def mongo_encounters():
 
 @app.route('/api/mongo/encounters/<enc_id>/approve', methods=['PUT', 'POST'])
 @app.route('/api/encounters/<enc_id>/approve', methods=['PUT', 'POST'])
+@staff_only('doctor')
 def approve_encounter(enc_id):
     """Doctor sign-off route: updates status to COMPLETED_SIGNED_OFF and attaches notes."""
     req_json = request.get_json(silent=True) or {}
     notes = req_json.get("doctor_notes", "") if req_json else request.form.get("doctor_notes", "")
     
+    found = False
     if IS_MONGO_ONLINE:
-        db.encounters.update_one(
+        result = db.encounters.update_one(
             {"encounter_id": enc_id},
             {"$set": {
                 "status": "COMPLETED_SIGNED_OFF",
@@ -530,12 +534,18 @@ def approve_encounter(enc_id):
                 "signed_at": datetime.now(timezone.utc).isoformat()
             }}
         )
+        found = result.matched_count > 0
     else:
         for enc in fallback_db["encounters"]:
             if enc.get("encounter_id") == enc_id or enc.get("_id") == enc_id:
                 enc["status"] = "COMPLETED_SIGNED_OFF"
                 enc["doctor_notes"] = notes
                 enc["signed_at"] = datetime.now(timezone.utc).isoformat()
+                found = True
+
+    # Never report a sign-off that saved nothing.
+    if not found:
+        return jsonify({"success": False, "error": f"No encounter {enc_id}"}), 404
 
     return jsonify({
         "success": True,
@@ -623,12 +633,8 @@ def ocr_scan():
         return jsonify({"success": False, "error": str(err)}), 500
 
 # --- LOCAL OLLAMA DYNAMIC QUESTIONING ---
-# Ported from backend/app.py so the whole app can run on ONE backend. app.py is the
-# SQLite build: it has no Gemini OCR, no /api/translations route and no doctor
-# sign-off route, so running it to get this feature would have cost all three.
-# The import stays inside the try: with Ollama absent this route 503s and the
-# frontend falls back to the deterministic decision tree, which is the intended
-# degrade path — the kiosk must never hard-fail because a local model is missing.
+# With Ollama absent this route returns 503 and the frontend falls back to the
+# decision tree: the kiosk must not fail because a local model is missing.
 
 @app.route('/api/ai/next-question', methods=['POST'])
 def generate_next_ai_question():
@@ -655,6 +661,7 @@ def generate_next_ai_question():
         }), 503
 
 @app.route('/api/ai/summarize-encounter', methods=['POST'])
+@staff_only('doctor')
 def summarize_encounter():
     """Module C: draft the structured physician-facing summary via Ollama.
     On-demand only (doctor clicks a button) — never blocks loading the
@@ -673,5 +680,6 @@ def summarize_encounter():
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    print(f"MediKiosk MongoDB API Server running on http://0.0.0.0:{port}")
-    app.run(host='0.0.0.0', port=port, debug=False, use_reloader=False)
+    host = os.environ.get('HOST', '127.0.0.1')
+    print(f"MediKiosk MongoDB API Server running on http://{host}:{port}")
+    app.run(host=host, port=port, debug=False, use_reloader=False)
