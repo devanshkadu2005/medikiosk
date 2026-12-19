@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, Server, Database, Activity, Cpu, Users, FileText, Download, 
-  RefreshCw, Power, CheckCircle2, AlertTriangle, Sliders, Settings, HardDrive, Terminal
+  ShieldCheck, Server, Activity, Cpu, Users, Download, 
+  RefreshCw, Power, AlertTriangle, Sliders, Settings
 } from 'lucide-react';
 import { API_URL } from '../services/api';
 
@@ -14,7 +14,14 @@ export default function AdminDashboard({
   setOpdSessionNumber,
   openHardwareModal 
 }) {
-  const [dbStatus, setDbStatus] = useState('CONNECTED');
+  const [mongoOnline, setMongoOnline] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/health`)
+      .then(res => res.json())
+      .then(data => setMongoOnline(data.mongo_connected))
+      .catch(() => setMongoOnline(null));
+  }, []);
 
   const totalPatients = encounterQueue.length;
   const signedOffCount = encounterQueue.filter(e => e.status === 'COMPLETED_SIGNED_OFF').length;
@@ -22,7 +29,7 @@ export default function AdminDashboard({
 
   const exportSystemReport = () => {
     const reportText = `=====================================================
-AIIA GOVERNMENT HOSPITAL - ADMIN SYSTEM AUDIT & ANALYTICS REPORT
+MEDIKIOSK PROTOTYPE - ADMIN ANALYTICS REPORT
 Date/Time: ${new Date().toLocaleString()} | OPD Session #${opdSessionNumber}
 -----------------------------------------------------
 REST API: ${API_URL}/
@@ -99,14 +106,14 @@ Sensor Telemetry Source: ${currentVitals.source || 'Simulator/Hardware'}
         <div className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-1">
           <span className="text-[#6B3FA0] block font-bold">MongoDB Database</span>
           <span className="text-lg font-black text-[#1F7A3D] flex items-center gap-1">
-            <CheckCircle2 className="w-4 h-4 text-[#1F7A3D]" /> ONLINE
+            {mongoOnline === null ? 'Unknown' : mongoOnline ? 'ONLINE' : 'OFFLINE (in memory)'}
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: System & Hardware Controls (6 Cols) */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-12 space-y-6">
           {/* OPD Session & Doctor Availability Controls */}
           <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-4">
             <h3 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider flex items-center gap-2">
@@ -177,62 +184,6 @@ Sensor Telemetry Source: ${currentVitals.source || 'Simulator/Hardware'}
                 <span className="text-[#526857]">Sensor Data Source:</span>
                 <span className="text-[#1F7A3D] font-bold">{currentVitals.source || 'Hardware/Simulator'}</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Database Collections & System Audit Logs (6 Cols) */}
-        <div className="lg:col-span-6 space-y-6">
-          {/* MongoDB Database Collections Inspector */}
-          <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-4">
-            <h3 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider flex items-center gap-2">
-              <Database className="w-4 h-4 text-[#6B3FA0]" /> MongoDB Collections (`medikiosk`)
-            </h3>
-
-            <div className="space-y-2.5 font-mono text-xs">
-              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <HardDrive className="w-4 h-4 text-[#6B3FA0]" />
-                  <span className="text-[#1D2E20] font-bold">db.patients</span>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-[#6B3FA0]/20 text-[#6B3FA0] font-bold text-[10px]">
-                  {totalPatients} Documents
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#245229]" />
-                  <span className="text-[#1D2E20] font-bold">db.encounters</span>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-[#59C749]/20 text-[#1F7A3D] font-bold text-[10px]">
-                  {totalPatients} Documents
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#245229]" />
-                  <span className="text-[#1D2E20] font-bold">db.vitals</span>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-[#59C749]/20 text-[#1F7A3D] font-bold text-[10px]">
-                  Telemetry Stream Active
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* System Audit Log Terminal */}
-          <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#F7F4E1] shadow-xl space-y-3">
-            <h3 className="text-xs font-bold text-[#4E6552] uppercase tracking-wider flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-[#245229]" /> System Real-time Audit Terminal
-            </h3>
-
-            <div className="p-3 rounded-xl bg-[#FFFDF1] border border-[#F7F4E1] font-mono text-[11px] text-[#33473A] space-y-1.5 max-h-40 overflow-y-auto">
-              <p className="text-[#1F7A3D]">[SYSTEM] MongoDB connected at mongodb://localhost:27017/medikiosk</p>
-              <p className="text-[#245229]">[REST API] Python Flask API Server listening on port 5000</p>
-              <p className="text-[#245229]">[OCR ENGINE] PyPDF & Tesseract.js real image text extractor active</p>
-              <p className="text-[#4E6552]">[SESSION] OPD Session #{opdSessionNumber} running cleanly</p>
             </div>
           </div>
         </div>

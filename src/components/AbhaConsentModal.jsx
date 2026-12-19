@@ -19,7 +19,7 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
     en: {
       title: "ABDM Citizen Consent & Authorization",
       subtitle: "Ayushman Bharat Digital Mission (ABDM)",
-      regulation: "Compliant with DPDP Act 2023 & ABDM Consent Version 1.4",
+      regulation: "Prototype consent screen, modelled on DPDP Act 2023 and ABDM consent v1.4",
       scope: "Consent Scope: abha-enrollment (v1.4)",
       point1_title: isMobile ? "Voluntary Mobile OTP Authentication" : "Voluntary Aadhaar Authentication",
       point1_desc: isMobile
@@ -42,7 +42,7 @@ export default function AbhaConsentModal({ isOpen, onClose, onAccept, aadhaarNum
     hi: {
       title: "आयुष्मान भारत (ABDM) नागरिक सहमति एवं प्राधिकार",
       subtitle: "भारत सरकार - राष्ट्रीय स्वास्थ्य प्राधिकरण (NHA)",
-      regulation: "डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम 2023 एवं सहमति v1.4 अनुसार",
+      regulation: "प्रोटोटाइप सहमति स्क्रीन (DPDP अधिनियम 2023 एवं ABDM सहमति v1.4 पर आधारित)",
       scope: "सहमति कोड: abha-enrollment (v1.4)",
       point1_title: isMobile ? "स्वैच्छिक मोबाइल OTP प्रमाणीकरण" : "स्वैच्छिक आधार प्रमाणीकरण",
       point1_desc: isMobile

@@ -17,9 +17,9 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
     },
     {
       id: 1,
-      title: "ABHA Health Account Integration & DPDP Compliance",
-      subtitle: "Secure digital health identity verification with explicit patient consent.",
-      desc: "Supports instantaneous 14-digit ABHA ID generation via Aadhaar OTP, mobile OTP authentication, and digital health records exchange fully compliant with the Digital Personal Data Protection Act 2023."
+      title: "ABHA Health Account Sign-up & Patient Consent",
+      subtitle: "Digital health ID sign-up with an explicit consent step.",
+      desc: "Supports instantaneous 14-digit ABHA ID generation via Aadhaar OTP, mobile OTP authentication, with a consent screen first. ABDM calls are simulated unless sandbox keys are set."
     },
     {
       id: 2,
@@ -142,7 +142,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
               </div>
               <div className="flex items-center gap-4 text-[#526857]">
                 <span>Status: <strong>Active Kiosk Station</strong></span>
-                <span>Security: <strong>256-bit Encrypted</strong></span>
+                <span>Build: <strong>Prototype</strong></span>
               </div>
             </div>
 
@@ -318,12 +318,12 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
                   Digital Health Accounts & Records
                 </h3>
                 <p className="text-xs text-[#4E6552] leading-relaxed">
-                  Secure patient identification using 14-digit ABHA numbers, explicit digital consent logging compliant with DPDP Act 2023, and HL7 FHIR record synchronization.
+                  Patient identification by 14-digit ABHA number, a consent step, and an HL7 FHIR record of each visit.
                 </p>
               </div>
 
               <div className="pt-3 border-t border-[#EAE6D2] text-xs font-semibold text-[#2C5B32]">
-                DPDP 2023 & FHIR Compliant
+                Prototype: not audited or certified
               </div>
             </div>
 
@@ -503,7 +503,7 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
             </div>
 
             <div className="space-y-2">
-              <h5 className="font-bold text-white text-xs uppercase tracking-wider">Regulatory Standards</h5>
+              <h5 className="font-bold text-white text-xs uppercase tracking-wider">Standards referenced</h5>
               <ul className="space-y-1.5 text-[#4E6552]">
                 <li>Digital Personal Data Protection Act 2023</li>
                 <li>HL7 FHIR R4 Health Records Exchange</li>
@@ -517,7 +517,6 @@ export default function LandingPage({ onLaunchKiosk, onLaunchDoctor }) {
             <div className="flex items-center gap-4">
               <span>Privacy Policy</span>
               <span>Terms of Service</span>
-              <span>Security Standards</span>
             </div>
           </div>
 
