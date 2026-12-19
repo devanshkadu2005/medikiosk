@@ -1,9 +1,39 @@
-# React + Vite
+# MediKiosk
 
-## React Compiler
+Patient intake kiosk for a clinic: the patient describes the problem, the doctor gets it in a queue.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+This is a hackathon prototype. Use made-up patient data only.
 
-## Expanding the Oxlint configuration
+## Run it locally
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Needs Node, Python 3 and (optionally) MongoDB. Without MongoDB, records are kept in memory and lost on restart.
+
+```powershell
+npm ci
+```
+
+```powershell
+python -m venv .venv; .\.venv\Scripts\python -m pip install -r backend/requirements.txt
+```
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `MK_DOCTOR_PASSWORD` and `MK_ADMIN_PASSWORD` in `.env`, then start the two servers in separate terminals:
+
+```powershell
+.\.venv\Scripts\python backend/app_mongo.py
+```
+
+```powershell
+npm run dev
+```
+
+Open http://localhost:5173. The doctor portal is at `/doctor` and the admin portal at `/admin`.
+
+## Limits
+
+- One shared password per staff role, not individual accounts.
+- Patient sign-in is a demo: it does not verify who the patient is.
+- No HTTPS. Do not expose it to a network.
