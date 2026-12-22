@@ -2,6 +2,10 @@
 
 A clinic intake kiosk: the patient describes the problem by voice or touch, and the doctor gets it in a queue.
 
+https://github.com/user-attachments/assets/be5349ed-e32c-401d-a354-8b80d80774f6
+
+The video and screenshots use a made-up patient.
+
 ![Body map used to mark where it hurts](docs/intake.jpg)
 ![Doctor's queue after a patient submits](docs/doctor.jpg)
 
