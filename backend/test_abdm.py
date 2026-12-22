@@ -20,7 +20,7 @@ def test_abdm_suite():
     print("[PASS] 1. Backend Health Check OK")
 
     # 2. Aadhaar OTP Request (Section 3.0 Step 1)
-    res = client.post('/api/abdm/enroll/request-otp', json={"aadhaar": "548291034829"})
+    res = client.post('/api/abdm/enroll/request-otp', json={"aadhaar": "999941057058"})
     assert res.status_code == 200, f"OTP request failed: {res.json}"
     data = res.json
     assert data["success"] is True
@@ -43,7 +43,7 @@ def test_abdm_suite():
         "txnId": txn_id,
         "otp": "123456",
         "mobile": "9876543210",
-        "full_name": "Priyanka Sudhir Varude",
+        "full_name": "Test Patient",
         "consent": {
             "code": "abha-enrollment",
             "version": "1.4"
@@ -59,7 +59,7 @@ def test_abdm_suite():
     print(f"[PASS] 4. ABHA Enrolment Successful! Generated ABHA: {abha_number}")
 
     # 5. Get Handle Suggestions (Section 3.0 Step 6a)
-    res = client.get(f'/api/abdm/enroll/suggestions?txnId={txn_id}&name=Priyanka%20Varude')
+    res = client.get(f'/api/abdm/enroll/suggestions?txnId={txn_id}&name=Test%20Patient')
     assert res.status_code == 200
     suggestions = res.json.get("abhaAddressList", [])
     assert len(suggestions) > 0
@@ -68,11 +68,11 @@ def test_abdm_suite():
     # 6. Create Custom ABHA Address (Section 3.0 Step 6b)
     res = client.post('/api/abdm/enroll/create-address', json={
         "txnId": txn_id,
-        "abhaAddress": "priyanka.varude@sbx"
+        "abhaAddress": "test.patient@sbx"
     })
     assert res.status_code == 200
-    assert res.json["preferredAbhaAddress"] == "priyanka.varude@sbx"
-    print("[PASS] 6. Custom ABHA Address linked: priyanka.varude@sbx")
+    assert res.json["preferredAbhaAddress"] == "test.patient@sbx"
+    print("[PASS] 6. Custom ABHA Address linked: test.patient@sbx")
 
     # 7. Mobile OTP Login (Section 6.3)
     res = client.post('/api/abdm/login/request-otp', json={
