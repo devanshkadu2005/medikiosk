@@ -2,8 +2,6 @@
 
 A clinic intake kiosk: the patient describes the problem by voice or touch, and the doctor gets it in a queue.
 
-Demo video: **TODO: add link**
-
 ![Body map used to mark where it hurts](docs/intake.jpg)
 ![Doctor's queue after a patient submits](docs/doctor.jpg)
 
@@ -83,16 +81,22 @@ This is a hackathon prototype, so use made-up patient data only. Each staff role
 
 ## My role
 
-**TODO: what I built.**
+I worked on:
 
-**TODO: what each teammate built.**
+- reading prescriptions and lab reports, and correcting what the parser got wrong
+- voice input and translation through Bhashini
+- connecting ABHA health ID sign-up to the backend
+- the structured summary the doctor reads
+- keeping the Ayurveda and Allopathy questions separate
+- clearing one patient's data from the kiosk before the next patient
+- merging the team's branches
 
 ## Credits
 
 Built as a team for Smart India Hackathon 2026.
 
-- **TODO: full name** (GitHub: mayankchandak1821)
-- **TODO: full name** (GitHub: palakm5)
-- **TODO: confirm name, Rohan Somani**
+- [mayankchandak1821](https://github.com/mayankchandak1821): the first full version, the first prescription scanner, the symptom questions with the body map, the six-language setup, the AYUSH treatment steps and the separate patient queues
+- Rohan Somani: the landing page, page routing and the ABDM health ID service
+- [Palak Mundada](https://github.com/palakm5): the AI model integration
 
-License: **TODO: choose once the whole team agrees.**
+There is no license yet, so please ask before reusing the code.
